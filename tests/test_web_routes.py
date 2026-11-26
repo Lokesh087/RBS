@@ -24,8 +24,8 @@ def client():
 def auth_client(client):
     # Perform login
     response = client.post("/login", data={
-        "username": "admin",
-        "password": "admin123"
+        "username": "manu",
+        "password": "menu@1234"
     }, follow_redirects=True)
     assert response.status_code == 200
     return client

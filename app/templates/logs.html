@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Error Logs{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <span>Dashboard</span> &rsaquo;
+  <span style="color: var(--primary); font-weight: 600;">System Error Logs</span>
+</div>
+
+<div class="page-header">
+  <div class="page-title">
+    <h2>System Error Logs & Diagnostics</h2>
+    <p>Real-time exception logging, stack trace diagnostics, and application error auditing (TQM Goal Q09).</p>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon primary">📜</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Logs</div>
+      <div class="stat-value">{{ total_count }}</div>
+      <div class="stat-trend neutral">Diagnostic ledger</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon danger">🚨</div>
+    <div class="stat-content">
+      <div class="stat-label">Critical Errors</div>
+      <div class="stat-value">{{ error_count }}</div>
+      <div class="stat-trend {% if error_count > 0 %}negative{% else %}positive{% endif %}">Requires triage</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon warning">⚠️</div>
+    <div class="stat-content">
+      <div class="stat-label">Warnings</div>
+      <div class="stat-value">{{ warning_count }}</div>
+      <div class="stat-trend neutral">Non-fatal notices</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon info">ℹ️</div>
+    <div class="stat-content">
+      <div class="stat-label">Info Events</div>
+      <div class="stat-value">{{ info_count }}</div>
+      <div class="stat-trend positive">Routine operations</div>
+    </div>
+  </div>
+</div>
+
+<!-- Log Ledger Card -->
+<div class="card">
+  <div class="card-title">
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      <span>Filter by Level:</span>
+      <a href="{{ url_for('logs.index', level='ALL', q=search_query) }}" class="btn btn-sm {% if level_filter == 'ALL' %}btn-primary{% else %}btn-secondary{% endif %}">ALL ({{ total_count }})</a>
+      <a href="{{ url_for('logs.index', level='ERROR', q=search_query) }}" class="btn btn-sm {% if level_filter == 'ERROR' %}btn-danger{% else %}btn-secondary{% endif %}">ERROR ({{ error_count }})</a>
+      <a href="{{ url_for('logs.index', level='WARNING', q=search_query) }}" class="btn btn-sm {% if level_filter == 'WARNING' %}btn-primary{% else %}btn-secondary{% endif %}">WARNING ({{ warning_count }})</a>
+      <a href="{{ url_for('logs.index', level='INFO', q=search_query) }}" class="btn btn-sm {% if level_filter == 'INFO' %}btn-primary{% else %}btn-secondary{% endif %}">INFO ({{ info_count }})</a>
+    </div>
+
+    <form method="GET" action="{{ url_for('logs.index') }}" style="display: flex; gap: 8px;">
+      <input type="hidden" name="level" value="{{ level_filter }}">
+      <div class="global-search" style="width: 240px; background-color: var(--bg-card);">
+        <span>🔍</span>
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Filter message, stack trace...">
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      {% if search_query or level_filter != 'ALL' %}
+        <a href="{{ url_for('logs.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Timestamp</th>
+          <th>Level</th>
+          <th>Module</th>
+          <th>Message</th>
+          <th style="text-align: center;">Diagnostics / Stack Trace</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if logs %}
+          {% for l in logs %}
+            <tr>
+              <td>
+                <span class="badge badge-secondary" style="font-family: monospace;">#LOG-{{ "%04d"|format(l.id) }}</span>
+              </td>
+              <td style="color: var(--text-secondary); font-size: 12px; white-space: nowrap;">
+                {{ l.timestamp[:19] }}
+              </td>
+              <td>
+                {% if l.level == 'ERROR' %}
+                  <span class="badge badge-danger">ERROR</span>
+                {% elif l.level == 'WARNING' %}
+                  <span class="badge badge-warning">WARNING</span>
+                {% else %}
+                  <span class="badge badge-info">INFO</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ l.module }}</strong>
+              </td>
+              <td style="max-width: 380px;">
+                <div style="font-size: 13px; font-weight: 500;">{{ l.message }}</div>
+              </td>
+              <td style="text-align: center;">
+                {% if l.details %}
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="viewLogTrace('LOG-{{ l.id }}', '{{ l.module }}', '{{ l.level }}', '{{ l.timestamp }}', {{ l.message|tojson }}, {{ l.details|tojson }})">
+                    🔍 View Trace
+                  </button>
+                {% else %}
+                  <span style="color: var(--text-muted); font-size: 12px;">No trace</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+              <div style="font-size: 32px; margin-bottom: 8px;">✅</div>
+              <p>No log records found matching your filters.</p>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Stack Trace Inspection Modal -->
+<div class="modal-overlay" id="traceModal">
+  <div class="modal-container" style="max-width: 650px;">
+    <div class="modal-header">
+      <h3 id="traceModalTitle">Diagnostic Trace</h3>
+      <button type="button" class="modal-close" onclick="closeTraceModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="traceModalMeta" style="margin-bottom: 12px; font-size: 12px; color: var(--text-secondary);"></div>
+      <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px;">Log Message:</div>
+      <div id="traceMessage" style="background: var(--bg-card-alt); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px;"></div>
+
+      <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Stack Trace / Error Details:</div>
+      <pre id="traceContent" style="background: #1E293B; color: #F1F5F9; border-radius: 6px; padding: 14px; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow-y: auto; font-family: 'Courier New', Courier, monospace;"></pre>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="copyTrace()">📋 Copy Trace</button>
+      <button type="button" class="btn btn-primary" onclick="closeTraceModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let activeTraceText = '';
+
+  function viewLogTrace(id, module, level, timestamp, message, details) {
+    document.getElementById('traceModalTitle').textContent = 'Diagnostics: #' + id;
+    document.getElementById('traceModalMeta').innerHTML = '<strong>Level:</strong> ' + level + ' &bull; <strong>Module:</strong> ' + module + ' &bull; <strong>Time:</strong> ' + timestamp;
+    document.getElementById('traceMessage').textContent = message;
+    activeTraceText = details || 'No stack trace recorded.';
+    document.getElementById('traceContent').textContent = activeTraceText;
+    document.getElementById('traceModal').classList.add('active');
+  }
+
+  function closeTraceModal() {
+    document.getElementById('traceModal').classList.remove('active');
+  }
+
+  function copyTrace() {
+    if (navigator.clipboard && activeTraceText) {
+      navigator.clipboard.writeText(activeTraceText).then(() => {
+        alert('Trace copied to clipboard!');
+      });
+    }
+  }
+</script>
+{% endblock %}

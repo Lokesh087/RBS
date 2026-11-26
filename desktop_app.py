@@ -20,6 +20,7 @@ except ImportError:
 # ── GUI Pages ──────────────────────────────────────────────────────────────────
 from gui.login_page import LoginPage
 from gui.main_window import MainWindow
+from gui.theme import BG_PAGE
 
 
 def main():
@@ -32,13 +33,14 @@ def main():
         print(f"[FATAL] DB init failed: {e}")
         sys.exit(1)
 
-    ctk.set_appearance_mode("dark")
-    ctk.set_default_color_theme("blue")
+    ctk.set_appearance_mode("light")
+    ctk.set_default_color_theme("green")
 
     root = ctk.CTk()
     root.title("🍽  Spice Garden – Restaurant Billing System")
-    root.geometry("1200x750")
-    root.minsize(1100, 680)
+    root.geometry("1300x800")
+    root.minsize(1150, 700)
+    root.configure(fg_color=BG_PAGE)
 
     # Start with login
     app = LoginPage(root, on_login_success=lambda user: _launch_main(root, user))

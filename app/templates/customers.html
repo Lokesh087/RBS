@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h2>👥 Customer Management</h2>
+    <p>Manage your restaurant guests, contacts, customer loyalty, and order history.</p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <div class="breadcrumbs" style="margin-bottom:0;">
+      <span>🏠 Dashboard</span> › <span>Customer Management</span>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openAddModal()">
+      <span>➕</span>
+      <span>Add New Customer</span>
+    </button>
+  </div>
+</div>
+
+<!-- ── Stat Cards ───────────────────────────────────────────────────────────── -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon primary">👥</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Customers</div>
+      <div class="stat-value">{{ total_count }}</div>
+      <div class="stat-trend neutral">Registered diners</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon success">👤</div>
+    <div class="stat-content">
+      <div class="stat-label">New This Month</div>
+      <div class="stat-value">{{ new_count }}</div>
+      <div class="stat-trend positive">↗ +20% growth</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon warning">⭐</div>
+    <div class="stat-content">
+      <div class="stat-label">Frequent Guests</div>
+      <div class="stat-value">{{ freq_count }}</div>
+      <div class="stat-trend positive">Repeat diners</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon info">📊</div>
+    <div class="stat-content">
+      <div class="stat-label">Avg Orders / Guest</div>
+      <div class="stat-value">3.8</div>
+      <div class="stat-trend positive">↗ +12% loyalty</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main Card & Filter Strip ─────────────────────────────────────────────── -->
+<div class="card">
+  <form method="GET" action="{{ url_for('customers.index') }}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px;">
+    <div style="position:relative; width:280px;">
+      <input type="text" name="q" class="form-control" placeholder="Search by name, phone, email..." value="{{ search_query }}">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a href="{{ url_for('customers.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+  </form>
+
+  <!-- Customers Table -->
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>ID</th>
+          <th>Customer</th>
+          <th>Phone Number</th>
+          <th>Email Address</th>
+          <th>Joined On</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><span style="font-weight:600; color:var(--text-secondary);">C{{ "%03d"|format(c.id) }}</span></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="width:28px; height:28px; border-radius:50%; background:var(--primary-light); color:var(--primary); font-weight:700; font-size:12px; display:flex; align-items:center; justify-content:center;">
+                {{ c.name[0]|upper }}
+              </div>
+              <span style="font-weight:700;">{{ c.name }}</span>
+            </div>
+          </td>
+          <td>{{ c.phone or '—' }}</td>
+          <td>{{ c.email or '—' }}</td>
+          <td><span style="font-size:12px; color:var(--text-secondary);">{{ c.created_at[:10] }}</span></td>
+          <td><span class="badge badge-success">Active</span></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm"
+                      onclick="openEditModal({{ c.id }}, '{{ c.name|replace("'", "\\'") }}', '{{ c.phone or "" }}', '{{ c.email or "" }}')"
+                      title="Edit Customer">
+                ✏️
+              </button>
+
+              <form method="POST" action="{{ url_for('customers.delete', customer_id=c.id) }}" style="display:inline;"
+                    onsubmit="return confirm('Are you sure you want to delete \'{{ c.name|replace("'", "\\'") }}\'?')">
+                <button type="submit" class="btn btn-danger btn-sm" title="Delete Customer">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align:center; padding:30px; color:var(--text-secondary);">
+            No customers found matching the search query.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Add / Edit Customer Modal ────────────────────────────────────────────── -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 id="custModalTitle">Add New Customer</h3>
+      <button type="button" class="modal-close" onclick="closeModal('customerModal')">&times;</button>
+    </div>
+
+    <form id="custForm" method="POST" action="{{ url_for('customers.add') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="custName">Customer Name *</label>
+          <input type="text" id="custName" name="name" class="form-control" placeholder="e.g. Rahul Sharma" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="custPhone">Phone Number (10 digits)</label>
+          <input type="text" id="custPhone" name="phone" class="form-control" placeholder="e.g. 9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian phone number starting with 6-9">
+          <small style="color:var(--text-secondary); font-size:11px;">Must be 10 digits starting with 6–9 (optional).</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="custEmail">Email Address</label>
+          <input type="email" id="custEmail" name="email" class="form-control" placeholder="e.g. rahul@example.com">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('customerModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveCustBtn">Save Customer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openAddModal() {
+    document.getElementById('custModalTitle').innerText = 'Add New Customer';
+    document.getElementById('custForm').action = "{{ url_for('customers.add') }}";
+    document.getElementById('custName').value = '';
+    document.getElementById('custPhone').value = '';
+    document.getElementById('custEmail').value = '';
+    openModal('customerModal');
+  }
+
+  function openEditModal(id, name, phone, email) {
+    document.getElementById('custModalTitle').innerText = 'Edit Customer';
+    document.getElementById('custForm').action = "/customers/edit/" + id;
+    document.getElementById('custName').value = name;
+    document.getElementById('custPhone').value = phone;
+    document.getElementById('custEmail').value = email;
+    openModal('customerModal');
+  }
+</script>
+{% endblock %}

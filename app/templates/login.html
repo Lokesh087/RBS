@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login &ndash; Spice Garden Restaurant Billing System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body {
+      background-color: var(--bg-page);
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-wrapper {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+    }
+    /* ── Hero Panel ── */
+    .login-hero {
+      flex: 55;
+      background: linear-gradient(135deg, rgba(6,78,59,0.94), rgba(4,56,40,0.94)),
+                  url("{{ url_for('static', filename='images/login_bg.png') }}");
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 60px;
+      color: white;
+    }
+    .hero-brand { display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+    .hero-brand h1 { font-size:26px; font-weight:700; }
+    .hero-brand p  { color:var(--accent-green); font-size:13px; }
+    .hero-accent-bar { width:60px; height:4px; background-color:var(--accent-green); border-radius:2px; margin-bottom:24px; }
+    .hero-title { font-size:36px; font-weight:800; line-height:1.25; margin-bottom:16px; }
+    .hero-title span { color:var(--accent-green); }
+    .hero-desc { font-size:15px; color:#D1E7DD; max-width:480px; margin-bottom:40px; line-height:1.6; }
+    .features-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; max-width:520px; margin-bottom:30px; }
+    .feature-card {
+      background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+      border-radius:10px; padding:12px 16px; display:flex; align-items:center; gap:12px;
+      backdrop-filter:blur(4px);
+    }
+    .feature-card .f-icon { font-size:24px; }
+    .feature-card h4 { font-size:13px; font-weight:600; color:white; }
+    .feature-card p  { font-size:11px; color:#A7D7BC; }
+
+    /* ── Roles grid on hero ── */
+    .roles-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; max-width:520px; margin-top:16px; }
+    .role-pill {
+      background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);
+      border-radius:8px; padding:8px 10px; text-align:center; font-size:11px; color:white;
+    }
+    .role-pill .rp-icon { font-size:18px; display:block; margin-bottom:4px; }
+    .role-pill .rp-name { font-weight:700; display:block; }
+    .role-pill .rp-creds { color:#A7D7BC; font-size:10px; }
+
+    /* ── Form side ── */
+    .login-form-side {
+      flex: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      background-color: var(--bg-page);
+    }
+    .login-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.06);
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 32px 24px;
+    }
+    .login-card-header { text-align:center; margin-bottom:20px; }
+    .login-card-header img { width:54px; height:54px; margin-bottom:8px; }
+    .login-card-header h2 { font-size:22px; font-weight:700; color:var(--primary); }
+    .login-card-header p  { font-size:12px; color:var(--text-secondary); }
+    .divider-leaf { display:flex; align-items:center; text-align:center; margin:12px 0 16px; color:var(--primary); font-size:12px; }
+    .divider-leaf::before,.divider-leaf::after { content:''; flex:1; border-bottom:1px solid var(--border); }
+    .divider-leaf span { padding:0 10px; }
+    .input-icon-box { position:relative; }
+    .input-icon-box .icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:14px; color:var(--text-secondary); }
+    .input-icon-box input { padding-left:36px; padding-right:36px; }
+    .input-icon-box .eye-toggle { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:14px; color:var(--text-secondary); }
+    .options-row { display:flex; align-items:center; justify-content:space-between; font-size:12px; margin-bottom:16px; }
+    .remember-box { display:flex; align-items:center; gap:6px; color:var(--text-secondary); }
+    .login-btn { width:100%; padding:11px; font-size:14px; font-weight:700; background-color:var(--primary); color:white; border:none; border-radius:var(--radius-sm); cursor:pointer; transition:background 0.15s; }
+    .login-btn:hover { background-color:var(--primary-hover); }
+
+    /* ── 6-role quick login grid ── */
+    .role-quickgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:16px; }
+    .role-card-btn {
+      display:flex; flex-direction:column; align-items:center; gap:3px;
+      padding:8px 4px; background:var(--bg-page); border:1px solid var(--border);
+      border-radius:8px; cursor:pointer; font-size:11px; color:var(--text-primary);
+      transition:border-color 0.15s, background 0.15s;
+    }
+    .role-card-btn:hover { border-color:var(--primary); background:rgba(16,122,78,0.06); }
+    .role-card-btn span:first-child { font-size:20px; }
+    .role-card-btn span:last-child { font-weight:600; }
+
+    .card-footer { text-align:center; margin-top:18px; padding-top:14px; border-top:1px solid var(--border); font-size:11px; color:var(--text-secondary); }
+
+    @media (max-width: 900px) {
+      .login-hero { display:none; }
+      .login-form-side { flex:100; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrapper">
+
+    <!-- ── Left Hero ── -->
+    <div class="login-hero">
+      <div class="hero-brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" width="48" height="48"
+             onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'><text y=\'20\' font-size=\'20\'>&#127869;</text></svg>'">
+        <div>
+          <h1>Spice Garden</h1>
+          <p>Restaurant Billing System</p>
+        </div>
+      </div>
+
+      <div class="hero-accent-bar"></div>
+      <h2 class="hero-title">Good Food<br>Brings People <span>Together</span></h2>
+      <p class="hero-desc">Manage your restaurant efficiently with role-based access, smart billing, and total quality management standards.</p>
+
+      <div class="features-grid">
+        <div class="feature-card"><span class="f-icon">&#127869;</span><div><h4>Easy Billing</h4><p>Fast &amp; Accurate</p></div></div>
+        <div class="feature-card"><span class="f-icon">&#128202;</span><div><h4>Sales Reports</h4><p>Track Growth</p></div></div>
+        <div class="feature-card"><span class="f-icon">&#128101;</span><div><h4>Customer Mgmt</h4><p>Build Loyalty</p></div></div>
+        <div class="feature-card"><span class="f-icon">&#128737;</span><div><h4>Secure &amp; Reliable</h4><p>Your Data Safe</p></div></div>
+      </div>
+
+      <!-- 6 Role Credentials Reference -->
+      <div style="font-size:12px;color:#D1E7DD;margin-bottom:8px;font-weight:600;">&#128273; Portal Credentials</div>
+      <div class="roles-grid">
+        <div class="role-pill"><span class="rp-icon">&#128187;</span><span class="rp-name">Developer</span><span class="rp-creds">dev123</span></div>
+        <div class="role-pill"><span class="rp-icon">&#127978;</span><span class="rp-name">Owner</span><span class="rp-creds">owner123</span></div>
+        <div class="role-pill"><span class="rp-icon">&#128104;&#8205;&#127859;</span><span class="rp-name">Chef</span><span class="rp-creds">chef123</span></div>
+        <div class="role-pill"><span class="rp-icon">&#128203;</span><span class="rp-name">Manager</span><span class="rp-creds">manager123</span></div>
+        <div class="role-pill"><span class="rp-icon">&#129534;</span><span class="rp-name">Counter</span><span class="rp-creds">counter123</span></div>
+        <div class="role-pill"><span class="rp-icon">&#127869;&#65039;</span><span class="rp-name">Waiter</span><span class="rp-creds">waiter123</span></div>
+      </div>
+
+      <div style="margin-top:16px;font-size:11px;color:#A7D7BC;background:rgba(0,0,0,0.25);padding:6px 12px;border-radius:6px;display:inline-block;">
+        &#127942; TQM Project &bull; Q09: Defect Reduction &amp; Continuous Quality Poka-Yoke
+      </div>
+    </div>
+
+    <!-- ── Right Form ── -->
+    <div class="login-form-side">
+      <div class="login-card">
+        <div class="login-card-header">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo"
+               onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'><text y=\'20\' font-size=\'20\'>&#127869;</text></svg>'">
+          <h2>Spice Garden</h2>
+          <p>Restaurant Billing System</p>
+        </div>
+
+        <div class="divider-leaf"><span>&#127807; Login to your portal</span></div>
+
+        {% if error %}
+          <div class="alert alert-danger" style="margin-bottom:14px;">
+            <span>{{ error }}</span>
+          </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" id="loginForm">
+          <div class="form-group">
+            <label class="form-label" for="username">Username</label>
+            <div class="input-icon-box">
+              <span class="icon">&#128100;</span>
+              <input type="text" id="username" name="username" class="form-control"
+                     placeholder="Enter username" value="{{ username or '' }}" required autofocus>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-icon-box">
+              <span class="icon">&#128273;</span>
+              <input type="password" id="password" name="password" class="form-control"
+                     placeholder="Enter password" required>
+              <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('password', this)"
+                      title="Show/Hide Password">&#128065;</button>
+            </div>
+          </div>
+
+          <div class="options-row">
+            <label class="remember-box">
+              <input type="checkbox" name="remember" checked>
+              <span>Remember me</span>
+            </label>
+          </div>
+
+          <button type="submit" class="login-btn">Login &rarr;</button>
+        </form>
+
+        <!-- Quick role login -->
+        <div style="margin-top:16px;">
+          <div style="text-align:center;font-size:11px;color:var(--text-secondary);margin-bottom:8px;">
+            &#128640; Quick Login &mdash; tap a role portal
+          </div>
+          <div class="role-quickgrid">
+            <button onclick="quickLogin('developer','dev123')" class="role-card-btn" title="Full system access">
+              <span>&#128187;</span><span>Developer</span>
+            </button>
+            <button onclick="quickLogin('owner','owner123')" class="role-card-btn" title="Owner dashboard">
+              <span>&#127978;</span><span>Owner</span>
+            </button>
+            <button onclick="quickLogin('chef','chef123')" class="role-card-btn" title="Kitchen inventory">
+              <span>&#128104;&#8205;&#127859;</span><span>Chef</span>
+            </button>
+            <button onclick="quickLogin('manager','manager123')" class="role-card-btn" title="Floor manager">
+              <span>&#128203;</span><span>Manager</span>
+            </button>
+            <button onclick="quickLogin('counter','counter123')" class="role-card-btn" title="Billing counter">
+              <span>&#129534;</span><span>Counter</span>
+            </button>
+            <button onclick="quickLogin('waiter','waiter123')" class="role-card-btn" title="Take orders">
+              <span>&#127869;&#65039;</span><span>Waiter</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          &#127869; Tasty Food &nbsp;|&nbsp; Better Service &nbsp;|&nbsp; Happier Customers
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    function quickLogin(user, pass) {
+      document.getElementById('username').value = user;
+      document.getElementById('password').value = pass;
+      document.getElementById('loginForm').submit();
+    }
+    function togglePasswordVisibility(id, btn) {
+      const inp = document.getElementById(id);
+      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '\uD83D\uDE48'; }
+      else { inp.type = 'password'; btn.textContent = '\uD83D\uDC41'; }
+    }
+  </script>
+</body>
+</html>

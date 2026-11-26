@@ -1,0 +1,19 @@
+{
+    "restaurant_name": "Spice Garden Web",
+    "tagline": "Good Food, Good Mood",
+    "owner_name": "Lokesh Pargain",
+    "contact": "+91 9999999999",
+    "email": "test@spicegarden.com",
+    "alt_contact": "+91 9123456780",
+    "address": "123 Food Street, Pune, Maharashtra - 411001",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "pincode": "411001",
+    "invoice_prefix": "INV-",
+    "starting_number": "1001",
+    "currency": "INR (\u20b9)",
+    "gst_enabled": true,
+    "gst_rate": "5.0",
+    "rounding_enabled": false,
+    "theme": "Light (Green)"
+}

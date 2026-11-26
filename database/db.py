@@ -37,12 +37,41 @@ def _seed_defaults(conn):
     """Insert default admin user and sample menu items if empty."""
     cur = conn.cursor()
 
-    # Default admin
+    # ── Seed the 6 role-based users ──────────────────────────────────────────
     cur.execute("SELECT COUNT(*) FROM users")
     if cur.fetchone()[0] == 0:
-        cur.execute(
-            "INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-            ("admin", "admin123", "admin"),
+        role_users = [
+            # (username,    password,     role,      full_name)
+            ("developer",  "dev123",     "developer", "Dev Admin"),
+            ("owner",      "owner123",   "owner",     "Restaurant Owner"),
+            ("chef",       "chef123",    "chef",      "Head Chef"),
+            ("manager",    "manager123", "manager",   "Floor Manager"),
+            ("counter",    "counter123", "counter",   "Billing Counter"),
+            ("waiter",     "waiter123",  "waiter",    "Table Waiter"),
+        ]
+        cur.executemany(
+            "INSERT INTO users (username, password, role, full_name) VALUES (?,?,?,?)",
+            role_users,
+        )
+
+    # ── Seed kitchen inventory items ─────────────────────────────────────────
+    cur.execute("SELECT COUNT(*) FROM kitchen_inventory")
+    if cur.fetchone()[0] == 0:
+        inv_items = [
+            ("Wheat Flour",   "kg",   25.0,  5.0),
+            ("Rice",          "kg",   30.0,  5.0),
+            ("Tomatoes",      "kg",   10.0,  2.0),
+            ("Onions",        "kg",   15.0,  3.0),
+            ("Paneer",        "kg",    5.0,  1.0),
+            ("Cooking Oil",   "litre", 8.0,  2.0),
+            ("Butter",        "kg",    3.0,  0.5),
+            ("Chicken",       "kg",    8.0,  2.0),
+            ("Spice Mix",     "kg",    2.0,  0.5),
+            ("Milk",          "litre",10.0,  3.0),
+        ]
+        cur.executemany(
+            "INSERT INTO kitchen_inventory (item_name, unit, quantity, min_threshold) VALUES (?,?,?,?)",
+            inv_items,
         )
 
     # Sample menu items

@@ -1,12 +1,24 @@
 -- Restaurant Billing System - SQLite Schema
 -- TQM Project: Q09 – Reduce Bugs
+-- Roles: developer | owner | chef | manager | counter | waiter
 
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
-    role TEXT DEFAULT 'staff',
+    role TEXT DEFAULT 'counter',
+    full_name TEXT DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Chef / Kitchen Inventory (raw materials)
+CREATE TABLE IF NOT EXISTS kitchen_inventory (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_name TEXT NOT NULL UNIQUE,
+    unit TEXT NOT NULL DEFAULT 'kg',
+    quantity REAL NOT NULL DEFAULT 0 CHECK(quantity >= 0),
+    min_threshold REAL NOT NULL DEFAULT 1,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS menu_items (

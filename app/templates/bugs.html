@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Bug Tracker{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <span>Dashboard</span> &rsaquo;
+  <span style="color: var(--primary); font-weight: 600;">Bug Tracker (TQM Goal Q09)</span>
+</div>
+
+<div class="page-header">
+  <div class="page-title">
+    <h2>Defect Tracking & Quality Assurance</h2>
+    <p>Track, diagnose, and resolve defects across restaurant billing, orders, menus, and database subsystems.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" onclick="openAddBugModal()">
+      <span>➕</span>
+      <span>Report New Defect</span>
+    </button>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon primary">🐛</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Defects</div>
+      <div class="stat-value">{{ total_count }}</div>
+      <div class="stat-trend neutral">All reported issues</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon danger">🛑</div>
+    <div class="stat-content">
+      <div class="stat-label">Open Issues</div>
+      <div class="stat-value">{{ open_count }}</div>
+      <div class="stat-trend negative">Requires attention</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon warning">⏳</div>
+    <div class="stat-content">
+      <div class="stat-label">In Progress</div>
+      <div class="stat-value">{{ in_prog_count }}</div>
+      <div class="stat-trend neutral">Under active investigation</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon success">✅</div>
+    <div class="stat-content">
+      <div class="stat-label">Fixed & Closed</div>
+      <div class="stat-value">{{ fixed_count }}</div>
+      <div class="stat-trend positive">Verified resolutions</div>
+    </div>
+  </div>
+</div>
+
+<!-- Defect Ledger Card -->
+<div class="card">
+  <div class="card-title">
+    <span>Defect Register</span>
+    <form method="GET" action="{{ url_for('bugs.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <select name="module" class="form-select" style="width: 140px; padding: 6px 10px; font-size: 12px;" onchange="this.form.submit()">
+        <option value="All" {% if selected_module == 'All' %}selected{% endif %}>All Modules</option>
+        {% for m in modules %}
+          <option value="{{ m }}" {% if selected_module == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="severity" class="form-select" style="width: 130px; padding: 6px 10px; font-size: 12px;" onchange="this.form.submit()">
+        <option value="All" {% if selected_severity == 'All' %}selected{% endif %}>All Severities</option>
+        {% for s in severities %}
+          <option value="{{ s }}" {% if selected_severity == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+
+      <div class="global-search" style="width: 200px; background-color: var(--bg-card);">
+        <span>🔍</span>
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Filter description, ID...">
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      {% if search_query or selected_module != 'All' or selected_severity != 'All' %}
+        <a href="{{ url_for('bugs.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Defect ID</th>
+          <th>Module</th>
+          <th>Description</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Reported</th>
+          <th style="text-align: center;">Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if bugs %}
+          {% for b in bugs %}
+            <tr>
+              <td>
+                <span class="badge badge-secondary" style="font-family: monospace; font-weight: 700;">{{ b.bug_id }}</span>
+              </td>
+              <td>
+                <strong>{{ b.module }}</strong>
+              </td>
+              <td style="max-width: 320px;">
+                <div style="font-weight: 500; font-size: 13px;">{{ b.description }}</div>
+              </td>
+              <td>
+                {% if b.severity == 'High' %}
+                  <span class="badge badge-danger">High Severity</span>
+                {% elif b.severity == 'Medium' %}
+                  <span class="badge badge-warning">Medium</span>
+                {% else %}
+                  <span class="badge badge-info">Low</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if b.status == 'Open' %}
+                  <span class="badge badge-danger">Open</span>
+                {% elif b.status == 'In Progress' %}
+                  <span class="badge badge-warning">In Progress</span>
+                {% elif b.status == 'Fixed' %}
+                  <span class="badge badge-success">Fixed</span>
+                {% else %}
+                  <span class="badge badge-secondary">Closed</span>
+                {% endif %}
+              </td>
+              <td style="color: var(--text-secondary); font-size: 12px; white-space: nowrap;">
+                {{ b.reported_at[:10] if b.reported_at else 'N/A' }}
+              </td>
+              <td style="text-align: center;">
+                <form method="POST" action="{{ url_for('bugs.update_status', bug_id=b.bug_id) }}" style="display: inline-flex; gap: 4px;">
+                  <select name="status" class="form-select" style="width: 110px; padding: 4px 8px; font-size: 12px;" onchange="this.form.submit()">
+                    {% for s in statuses %}
+                      <option value="{{ s }}" {% if b.status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+              <div style="font-size: 32px; margin-bottom: 8px;">✅</div>
+              <p>No defects found{% if search_query %} matching "{{ search_query }}"{% endif %}.</p>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Bug Modal -->
+<div class="modal-overlay" id="addBugModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3>Report New Defect</h3>
+      <button type="button" class="modal-close" onclick="closeAddBugModal()">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('bugs.add') }}">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="bug_id">Defect ID *</label>
+            <input type="text" id="bug_id" name="bug_id" class="form-control" value="{{ next_id }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="module">Module *</label>
+            <select id="module" name="module" class="form-select" required>
+              {% for m in modules %}
+                <option value="{{ m }}">{{ m }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Defect Description *</label>
+          <textarea id="description" name="description" class="form-control" rows="3" placeholder="Explain the defect, steps to reproduce, or validation failure..." required></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="severity">Severity</label>
+            <select id="severity" name="severity" class="form-select">
+              {% for s in severities %}
+                <option value="{{ s }}">{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="status">Initial Status</label>
+            <select id="status" name="status" class="form-select">
+              {% for st in statuses %}
+                <option value="{{ st }}">{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeAddBugModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Submit Defect</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openAddBugModal() {
+    document.getElementById('addBugModal').classList.add('active');
+  }
+
+  function closeAddBugModal() {
+    document.getElementById('addBugModal').classList.remove('active');
+  }
+</script>
+{% endblock %}

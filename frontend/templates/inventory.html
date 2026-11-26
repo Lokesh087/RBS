@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Kitchen Inventory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🍳 Kitchen Inventory</h1>
+    <p class="page-subtitle">Track and manage raw materials used in the kitchen.</p>
+  </div>
+  {% if low_stock_count > 0 %}
+  <div class="badge badge-danger" style="font-size:13px;padding:8px 14px;">
+    ⚠️ {{ low_stock_count }} item(s) running low!
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Item (chef / manager / owner / developer) -->
+{% if current_user and current_user.role in ['developer','owner','manager','chef'] %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header"><h3 class="card-title">➕ Add New Inventory Item</h3></div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('inventory.add') }}" class="form-inline-row">
+      <div class="form-group" style="flex:2">
+        <label class="form-label">Item Name *</label>
+        <input type="text" name="item_name" class="form-control" placeholder="e.g. Paneer" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unit *</label>
+        <select name="unit" class="form-control">
+          <option value="kg">kg</option>
+          <option value="litre">litre</option>
+          <option value="pcs">pcs</option>
+          <option value="gm">gm</option>
+          <option value="ml">ml</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantity *</label>
+        <input type="number" name="quantity" step="0.01" min="0.01" class="form-control" placeholder="10" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Min Threshold *</label>
+        <input type="number" name="min_threshold" step="0.01" min="0.01" class="form-control" placeholder="2" required>
+      </div>
+      <div class="form-group" style="align-self:flex-end">
+        <button type="submit" class="btn btn-primary">Add Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Inventory Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">📦 Current Stock</h3>
+    <span class="badge badge-info">{{ items|length }} items</span>
+  </div>
+  <div class="card-body" style="padding:0;">
+    {% if items %}
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Item Name</th>
+            <th>Unit</th>
+            <th>Qty Available</th>
+            <th>Min Threshold</th>
+            <th>Status</th>
+            <th>Last Updated</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr class="{% if item.quantity <= item.min_threshold %}row-danger{% endif %}">
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ item.item_name }}</strong></td>
+            <td>{{ item.unit }}</td>
+            <td>
+              {% if item.quantity <= item.min_threshold %}
+                <span style="color:#ef4444;font-weight:700;">{{ item.quantity }}</span>
+              {% else %}
+                {{ item.quantity }}
+              {% endif %}
+            </td>
+            <td>{{ item.min_threshold }}</td>
+            <td>
+              {% if item.quantity <= 0 %}
+                <span class="badge badge-danger">Out of Stock</span>
+              {% elif item.quantity <= item.min_threshold %}
+                <span class="badge badge-warning">Low Stock</span>
+              {% else %}
+                <span class="badge badge-success">In Stock</span>
+              {% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text-secondary);">{{ item.updated_at[:16] }}</td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <!-- Use / Consume -->
+                <form method="POST" action="{{ url_for('inventory.use_item', item_id=item.id) }}" style="display:flex;gap:4px;align-items:center;">
+                  <input type="number" name="qty_used" step="0.01" min="0.01" max="{{ item.quantity }}"
+                         class="form-control" style="width:70px;padding:4px 6px;font-size:12px;" placeholder="Qty" required>
+                  <button type="submit" class="btn btn-sm btn-warning" title="Mark as Used">🍳 Use</button>
+                </form>
+                <!-- Restock -->
+                <form method="POST" action="{{ url_for('inventory.restock', item_id=item.id) }}" style="display:flex;gap:4px;align-items:center;">
+                  <input type="number" name="qty_add" step="0.01" min="0.01"
+                         class="form-control" style="width:70px;padding:4px 6px;font-size:12px;" placeholder="Qty" required>
+                  <button type="submit" class="btn btn-sm btn-success" title="Restock">📦 Add</button>
+                </form>
+                <!-- Delete (manager/owner/developer only) -->
+                {% if current_user and current_user.role in ['developer','owner','manager'] %}
+                <form method="POST" action="{{ url_for('inventory.delete', item_id=item.id) }}"
+                      onsubmit="return confirm('Delete {{ item.item_name }}?')">
+                  <button type="submit" class="btn btn-sm btn-danger">🗑</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div style="font-size:48px;">📦</div>
+      <h3>No inventory items yet</h3>
+      <p>Add raw materials above to start tracking kitchen stock.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

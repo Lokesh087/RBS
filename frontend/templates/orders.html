@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Order Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h2>📋 Order Management</h2>
+    <p>Create and manage customer orders, add menu items, and send directly to billing.</p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <div class="breadcrumbs" style="margin-bottom:0;">
+      <span>🏠 Dashboard</span> › <span>Order Management</span>
+    </div>
+    <form method="POST" action="{{ url_for('orders.create') }}" style="display:inline;">
+      <button type="submit" class="btn btn-primary">
+        <span>➕</span>
+        <span>Create New Order</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <!-- ── Left Column: Workflow Steps 1, 2, 3 ─────────────────────────────────── -->
+  <div>
+    <!-- 1. Order Details Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. Order Details {% if active_order_id %}(Order #{{ active_order_id }}){% endif %}</span>
+        {% if active_order %}
+          {% if active_order.status == 'closed' %}
+            <span class="badge badge-success">Completed</span>
+          {% else %}
+            <span class="badge badge-warning">Open / Active</span>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <div style="display:flex; gap:12px; margin-bottom:16px;">
+        <div style="flex:1; border:2px solid var(--primary); background:var(--primary-light); border-radius:8px; padding:10px; text-align:center; font-weight:700; color:var(--primary); cursor:pointer;">
+          🍽 Dine-in
+        </div>
+        <div style="flex:1; border:1px solid var(--border); background:var(--bg-card-alt); border-radius:8px; padding:10px; text-align:center; font-weight:600; color:var(--text-secondary); cursor:pointer;">
+          🛍 Takeaway
+        </div>
+        <div style="flex:1; border:1px solid var(--border); background:var(--bg-card-alt); border-radius:8px; padding:10px; text-align:center; font-weight:600; color:var(--text-secondary); cursor:pointer;">
+          🚲 Delivery
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Table Number</label>
+          <select class="form-select">
+            {% for i in range(1, 15) %}
+              <option value="Table {{ i }}">Table {{ i }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Customer</label>
+          <select class="form-select">
+            <option value="">Walk-in Customer</option>
+            {% for c in customers %}
+              <option value="{{ c.id }}">{{ c.name }} ({{ c.phone or 'No phone' }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Menu Items Catalog Grid -->
+    <div class="card">
+      <div class="card-title">
+        <span>2. Menu Catalog (Click to Add)</span>
+        <span class="badge badge-primary">{{ menu_items|length }} Items</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:12px; max-height:360px; overflow-y:auto; padding-right:4px;">
+        {% for item in menu_items %}
+        <div style="background:var(--bg-card-alt); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
+          <img src="{{ url_for('static', filename='images/dishes/' + item.image) }}" alt="{{ item.name }}"
+               style="width:100%; height:80px; object-fit:cover; border-radius:6px; margin-bottom:8px;"
+               onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'><text y=\'18\' font-size=\'16\'>🍲</text></svg>'">
+          <div>
+            <div style="font-weight:700; font-size:13px; color:var(--text-primary);">{{ item.name }}</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px;">{{ item.category }}</div>
+            <div style="font-weight:700; color:var(--primary); font-size:14px; margin-bottom:8px;">₹ {{ "{:,.2f}".format(item.price) }}</div>
+          </div>
+
+          {% if active_order_id %}
+          <form method="POST" action="{{ url_for('orders.add_item', order_id=active_order_id) }}">
+            <input type="hidden" name="menu_item_id" value="{{ item.id }}">
+            <input type="hidden" name="unit_price" value="{{ item.price }}">
+            <input type="hidden" name="quantity" value="1">
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">+ Add Item</button>
+          </form>
+          {% else %}
+          <button type="button" class="btn btn-secondary btn-sm" disabled style="width:100%;">Create order first</button>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 3. Order Items Table -->
+    <div class="card">
+      <div class="card-title">
+        <span>3. Selected Order Items</span>
+        {% if active_order_id %}
+        <form method="POST" action="{{ url_for('orders.clear', order_id=active_order_id) }}" style="display:inline;"
+              onsubmit="return confirm('Clear all items from this order?')">
+          <button type="submit" class="btn btn-danger btn-sm">Clear Order</button>
+        </form>
+        {% endif %}
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item Name</th>
+              <th>Price</th>
+              <th style="width:120px; text-align:center;">Quantity</th>
+              <th>Total</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in order_items %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td style="font-weight:700;">{{ it.name }}</td>
+              <td>₹ {{ "{:,.2f}".format(it.unit_price) }}</td>
+              <td style="text-align:center;">
+                <div style="display:inline-flex; align-items:center; gap:6px;">
+                  <form method="POST" action="{{ url_for('orders.decrement_item', order_id=active_order_id, item_id=it.id) }}" style="display:inline;">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="width:26px; height:26px; padding:0;">−</button>
+                  </form>
+                  <span style="font-weight:700; min-width:20px; display:inline-block;">{{ it.quantity }}</span>
+                  <form method="POST" action="{{ url_for('orders.add_item', order_id=active_order_id) }}" style="display:inline;">
+                    <input type="hidden" name="menu_item_id" value="{{ it.menu_item_id }}">
+                    <input type="hidden" name="unit_price" value="{{ it.unit_price }}">
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="width:26px; height:26px; padding:0;">+</button>
+                  </form>
+                </div>
+              </td>
+              <td style="font-weight:700; color:var(--primary);">₹ {{ "{:,.2f}".format(it.line_total) }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('orders.remove_item', order_id=active_order_id, item_id=it.id) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Remove line">🗑</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" style="text-align:center; padding:24px; color:var(--text-secondary);">
+                {% if active_order_id %}
+                  No items added yet. Click "+ Add Item" on dishes above.
+                {% else %}
+                  Please create or select an active order to add items.
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Right Column: Order Summary, Actions & Recent Orders ──────────────── -->
+  <div>
+    <!-- 4. Order Summary -->
+    <div class="card">
+      <div class="card-title">4. Order Summary</div>
+
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+        <span style="color:var(--text-secondary);">Subtotal ({{ order_items|length }} items)</span>
+        <span style="font-weight:700;">₹ {{ "{:,.2f}".format(subtotal) }}</span>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="color:var(--text-secondary);">Discount</span>
+        <select class="form-select" style="width:90px; padding:4px 8px; font-size:12px;">
+          <option value="0">0%</option>
+          <option value="5">5%</option>
+          <option value="10">10%</option>
+          <option value="15">15%</option>
+        </select>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-bottom:14px;">
+        <span style="color:var(--text-secondary);">Tax (GST 5%)</span>
+        <span style="font-weight:700;">₹ {{ "{:,.2f}".format(tax) }}</span>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+
+      <div style="background:var(--primary-light); padding:14px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <span style="font-weight:700; font-size:16px; color:var(--primary);">Grand Total</span>
+        <span style="font-weight:800; font-size:22px; color:var(--primary);">₹ {{ "{:,.2f}".format(total) }}</span>
+      </div>
+
+      {% if active_order_id and order_items %}
+      <a href="{{ url_for('billing.index', order_id=active_order_id) }}" class="btn btn-primary" style="width:100%; padding:12px; font-size:15px; margin-bottom:10px;">
+        🧾 Proceed to Billing &rarr;
+      </a>
+      {% else %}
+      <button type="button" class="btn btn-secondary" style="width:100%; padding:12px;" disabled>
+        Add items to proceed to billing
+      </button>
+      {% endif %}
+    </div>
+
+    <!-- 5. Active & Recent Orders -->
+    <div class="card">
+      <div class="card-title">
+        <span>🕒 Orders Queue</span>
+        <span class="badge badge-primary">{{ orders|length }} Total</span>
+      </div>
+
+      <div class="table-responsive" style="max-height:300px; overflow-y:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Customer</th>
+              <th>Status</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ord in orders %}
+            <tr style="cursor:pointer; {% if ord.id == active_order_id %}background:#E8F7EE; font-weight:700;{% endif %}"
+                onclick="window.location.href='{{ url_for('orders.index', order_id=ord.id) }}'">
+              <td>#{{ ord.id }}</td>
+              <td>{{ ord.customer_name }}</td>
+              <td>
+                {% if ord.status == 'closed' %}
+                  <span class="badge badge-success">Closed</span>
+                {% else %}
+                  <span class="badge badge-warning">Open</span>
+                {% endif %}
+              </td>
+              <td>₹ {{ "{:,.2f}".format(ord.total) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

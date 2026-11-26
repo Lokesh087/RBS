@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Invoice #{{ bill.order_id }} – Spice Garden</title>
+  <style>
+    body {
+      font-family: 'Courier New', Courier, monospace;
+      background-color: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .no-print-bar {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #087443;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-secondary {
+      background: white;
+      color: #333;
+      border-color: #cbd5e1;
+    }
+
+    .receipt {
+      background: white;
+      width: 340px;
+      padding: 24px 20px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      border-radius: 4px;
+      font-size: 13px;
+      color: #111;
+      line-height: 1.4;
+    }
+
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .bold { font-weight: bold; }
+
+    .logo-text {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px dashed #777;
+      margin: 10px 0;
+    }
+
+    .divider-double {
+      border: none;
+      border-top: 2px dashed #333;
+      margin: 12px 0;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+    }
+
+    th {
+      border-bottom: 1px dashed #777;
+      padding-bottom: 4px;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    td {
+      padding: 4px 0;
+      vertical-align: top;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 900;
+      padding-top: 4px;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      .no-print-bar {
+        display: none;
+      }
+      .receipt {
+        box-shadow: none;
+        width: 100%;
+        max-width: 320px;
+        padding: 0;
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="no-print-bar">
+    <button class="btn" onclick="window.print()">🖨️ Print Receipt</button>
+    <button class="btn btn-secondary" onclick="window.close()">✕ Close Window</button>
+  </div>
+
+  <div class="receipt">
+    <div class="center">
+      <div class="logo-text">SPICE GARDEN</div>
+      <div>Restaurant & Fine Dining</div>
+      <div style="font-size: 11px;">123 Food Street, Pune - 411001</div>
+      <div style="font-size: 11px;">Tel: +91 98765 43210</div>
+      <div style="font-size: 11px;">GSTIN: 27AABCS1429B1Z1</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="meta-row">
+      <span>Invoice:</span>
+      <span class="bold">INV-{% if bill.id %}{{ "%04d"|format(bill.id) }}{% else %}{{ "%04d"|format(bill.order_id) }}{% endif %}</span>
+    </div>
+    <div class="meta-row">
+      <span>Order Ref:</span>
+      <span>#{{ bill.order_id }}</span>
+    </div>
+    <div class="meta-row">
+      <span>Date / Time:</span>
+      <span>{{ bill.created_at[:16] if bill.created_at else '2026-10-27 20:30' }}</span>
+    </div>
+
+    <hr class="divider">
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 50%;">Item</th>
+          <th class="right" style="width: 15%;">Qty</th>
+          <th class="right" style="width: 15%;">Rate</th>
+          <th class="right" style="width: 20%;">Amt</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in bill.items %}
+          <tr>
+            <td>{{ item.name }}</td>
+            <td class="right">{{ item.quantity }}</td>
+            <td class="right">{{ "%.0f"|format(item.price) }}</td>
+            <td class="right">{{ "%.2f"|format(item.line_total) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <hr class="divider">
+
+    <div class="meta-row">
+      <span>Subtotal:</span>
+      <span>₹{{ "%.2f"|format(bill.subtotal) }}</span>
+    </div>
+    <div class="meta-row">
+      <span>CGST (2.5%):</span>
+      <span>₹{{ "%.2f"|format(bill.gst_amount / 2) }}</span>
+    </div>
+    <div class="meta-row">
+      <span>SGST (2.5%):</span>
+      <span>₹{{ "%.2f"|format(bill.gst_amount / 2) }}</span>
+    </div>
+
+    <hr class="divider-double">
+
+    <div class="total-row">
+      <span>GRAND TOTAL:</span>
+      <span>₹{{ "%.2f"|format(bill.total) }}</span>
+    </div>
+
+    <hr class="divider-double">
+
+    <div class="center" style="margin-top: 14px;">
+      <div style="font-weight: bold; margin-bottom: 4px;">Thank You! Visit Again!</div>
+      <div style="font-size: 11px; color: #555;">Taste the Authentic Flavors</div>
+      <div style="font-size: 10px; margin-top: 10px; color: #888;">* Software: Spice Garden Web RBS *</div>
+    </div>
+  </div>
+
+</body>
+</html>

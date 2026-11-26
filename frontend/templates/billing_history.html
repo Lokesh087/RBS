@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Billing History{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <span>Dashboard</span> &rsaquo;
+  <span style="color: var(--primary); font-weight: 600;">Billing History</span>
+</div>
+
+<div class="page-header">
+  <div class="page-title">
+    <h2>Billing History & Invoices</h2>
+    <p>Comprehensive audit ledger of finalized bills, tax calculations, and payment summaries.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('billing.index') }}" class="btn btn-primary">
+      <span>➕</span>
+      <span>Generate New Bill</span>
+    </a>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon primary">🧾</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Invoices</div>
+      <div class="stat-value">{{ total_count }}</div>
+      <div class="stat-trend neutral">All historical records</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon success">💰</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value">₹{{ "%.2f"|format(total_revenue) }}</div>
+      <div class="stat-trend positive">Finalized sales ledger</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon info">📊</div>
+    <div class="stat-content">
+      <div class="stat-label">Average Invoice</div>
+      <div class="stat-value">₹{{ "%.2f"|format(avg_invoice) }}</div>
+      <div class="stat-trend neutral">Per customer order</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon warning">📅</div>
+    <div class="stat-content">
+      <div class="stat-label">Today's Invoices</div>
+      <div class="stat-value">{{ today_count }}</div>
+      <div class="stat-trend positive">Billed today</div>
+    </div>
+  </div>
+</div>
+
+<!-- Ledger Card -->
+<div class="card">
+  <div class="card-title">
+    <span>Invoice Records</span>
+    <form method="GET" action="{{ url_for('billing_history.index') }}" style="display: flex; gap: 8px;">
+      <div class="global-search" style="width: 280px; background-color: var(--bg-card);">
+        <span>🔍</span>
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Search by INV-#, Order #, Customer...">
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      {% if search_query %}
+        <a href="{{ url_for('billing_history.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Order #</th>
+          <th>Customer</th>
+          <th>Date & Time</th>
+          <th style="text-align: right;">Subtotal</th>
+          <th style="text-align: right;">GST (5%)</th>
+          <th style="text-align: right;">Grand Total</th>
+          <th style="text-align: center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if bills %}
+          {% for b in bills %}
+            <tr>
+              <td>
+                <span class="badge badge-primary" style="font-family: monospace; font-size: 12px;">
+                  INV-{{ "%04d"|format(b.id) }}
+                </span>
+              </td>
+              <td>
+                <strong>#{{ b.order_id }}</strong>
+              </td>
+              <td>
+                <span style="font-weight: 500;">{{ b.customer_name }}</span>
+              </td>
+              <td style="color: var(--text-secondary); font-size: 12px;">
+                {{ b.created_at[:16] if b.created_at else 'N/A' }}
+              </td>
+              <td style="text-align: right;">
+                ₹{{ "%.2f"|format(b.subtotal) }}
+              </td>
+              <td style="text-align: right; color: var(--text-secondary);">
+                ₹{{ "%.2f"|format(b.gst_amount) }}
+              </td>
+              <td style="text-align: right;">
+                <strong style="color: var(--primary);">₹{{ "%.2f"|format(b.total) }}</strong>
+              </td>
+              <td style="text-align: center;">
+                <div style="display: inline-flex; gap: 6px;">
+                  <a href="{{ url_for('billing.print_invoice', order_id=b.order_id) }}" target="_blank" class="btn btn-sm btn-secondary" title="Print Invoice Receipt">
+                    🖨️ Print
+                  </a>
+                  <a href="{{ url_for('billing.index', order_id=b.order_id) }}" class="btn btn-sm btn-secondary" title="View in Billing POS">
+                    🧾 POS
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+              <div style="font-size: 32px; margin-bottom: 8px;">🧾</div>
+              <p>No invoice records found{% if search_query %} matching "{{ search_query }}"{% endif %}.</p>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

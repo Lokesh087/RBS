@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Logs{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <span>Dashboard</span> &rsaquo;
+  <span style="color: var(--primary); font-weight: 600;">Activity Logs</span>
+</div>
+
+<div class="page-header">
+  <div class="page-title">
+    <h2>Activity Logs & Audit Trail</h2>
+    <p>Real-time audit log of user logins, order creations, invoice generations, and system events.</p>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon primary">📝</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Logged Events</div>
+      <div class="stat-value">{{ total_count }}</div>
+      <div class="stat-trend neutral">Audit ledger</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon success">⚙️</div>
+    <div class="stat-content">
+      <div class="stat-label">System Operations</div>
+      <div class="stat-value">{{ sys_acts }}</div>
+      <div class="stat-trend positive">Orders, billing, menu</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon info">🛡️</div>
+    <div class="stat-content">
+      <div class="stat-label">Security & Auth</div>
+      <div class="stat-value">{{ sec_events }}</div>
+      <div class="stat-trend neutral">Session verifications</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon danger">⚠️</div>
+    <div class="stat-content">
+      <div class="stat-label">System Alerts</div>
+      <div class="stat-value">{{ alert_count }}</div>
+      <div class="stat-trend {% if alert_count > 0 %}negative{% else %}positive{% endif %}">Flagged issues</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Activity Table Card -->
+<div class="card">
+  <div class="card-title">
+    <span>Audit Trail Records</span>
+    <form method="GET" action="{{ url_for('activity.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <select name="module" class="form-select" style="width: 140px; padding: 6px 10px; font-size: 12px;" onchange="this.form.submit()">
+        <option value="All" {% if selected_module == 'All' %}selected{% endif %}>All Modules</option>
+        <option value="Billing" {% if selected_module == 'Billing' %}selected{% endif %}>Billing</option>
+        <option value="Orders" {% if selected_module == 'Orders' %}selected{% endif %}>Orders</option>
+        <option value="Menu" {% if selected_module == 'Menu' %}selected{% endif %}>Menu</option>
+        <option value="Customer" {% if selected_module == 'Customer' %}selected{% endif %}>Customer</option>
+        <option value="Settings" {% if selected_module == 'Settings' %}selected{% endif %}>Settings</option>
+        <option value="Database" {% if selected_module == 'Database' %}selected{% endif %}>Database</option>
+        <option value="Auth" {% if selected_module == 'Auth' %}selected{% endif %}>Auth & Login</option>
+      </select>
+
+      <div class="global-search" style="width: 240px; background-color: var(--bg-card);">
+        <span>🔍</span>
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Filter description, ID...">
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      {% if search_query or selected_module != 'All' %}
+        <a href="{{ url_for('activity.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Event ID</th>
+          <th>Timestamp</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Module</th>
+          <th>Description</th>
+          <th>Status</th>
+          <th style="text-align: center;">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if activities %}
+          {% for a in activities %}
+            <tr>
+              <td>
+                <span class="badge badge-secondary" style="font-family: monospace;">{{ a.id }}</span>
+              </td>
+              <td style="color: var(--text-secondary); font-size: 12px; white-space: nowrap;">
+                {{ a.timestamp }}
+              </td>
+              <td>
+                <span style="font-weight: 600;">{{ a.user }}</span>
+              </td>
+              <td>
+                {% if a.action in ['Generate', 'Success'] %}
+                  <span class="badge badge-success">{{ a.action }}</span>
+                {% elif a.action in ['Create', 'Add'] %}
+                  <span class="badge badge-primary">{{ a.action }}</span>
+                {% elif a.action in ['Error'] %}
+                  <span class="badge badge-danger">{{ a.action }}</span>
+                {% elif a.action in ['Warning'] %}
+                  <span class="badge badge-warning">{{ a.action }}</span>
+                {% else %}
+                  <span class="badge badge-info">{{ a.action }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ a.module }}</strong>
+              </td>
+              <td>
+                <span style="font-size: 13px;">{{ a.description }}</span>
+              </td>
+              <td>
+                {% if a.status == 'Success' %}
+                  <span style="color: var(--success); font-weight: 600;">✓ Success</span>
+                {% else %}
+                  <span style="color: var(--danger); font-weight: 600;">✕ Error</span>
+                {% endif %}
+              </td>
+              <td style="text-align: center;">
+                {% if a.details %}
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="showDetailsModal('{{ a.id }}', '{{ a.module }}', '{{ a.timestamp }}', {{ a.details|tojson }})">
+                    🔍 View
+                  </button>
+                {% else %}
+                  <span style="color: var(--text-muted); font-size: 11px;">None</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+              <div style="font-size: 32px; margin-bottom: 8px;">📝</div>
+              <p>No activity records found{% if search_query %} matching "{{ search_query }}"{% endif %}.</p>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal-overlay" id="detailsModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 id="modalTitle">Event Details</h3>
+      <button type="button" class="modal-close" onclick="closeDetailsModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-secondary);" id="modalMeta"></div>
+      <div style="font-weight: 600; font-size: 12px; margin-bottom: 6px;">Technical Diagnostics / Details:</div>
+      <pre id="modalContent" style="background: var(--bg-card-alt); border: 1px solid var(--border); padding: 12px; border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 250px; overflow-y: auto; font-family: monospace;"></pre>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeDetailsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showDetailsModal(id, module, timestamp, details) {
+    document.getElementById('modalTitle').textContent = 'Event Details: ' + id;
+    document.getElementById('modalMeta').innerHTML = '<strong>Module:</strong> ' + module + ' &bull; <strong>Timestamp:</strong> ' + timestamp;
+    document.getElementById('modalContent').textContent = details || 'No additional diagnostic details recorded.';
+    document.getElementById('detailsModal').classList.add('active');
+  }
+
+  function closeDetailsModal() {
+    document.getElementById('detailsModal').classList.remove('active');
+  }
+</script>
+{% endblock %}

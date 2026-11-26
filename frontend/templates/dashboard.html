@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h2>📊 Dashboard</h2>
+    <p>Welcome back, <strong>{{ current_user.username|title }}</strong>! Here's what's happening at Spice Garden today.</p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <div class="breadcrumbs" style="margin-bottom:0;">
+      <span>📅 Today: {{ now or 'Active Session' }}</span>
+    </div>
+    <a href="{{ url_for('orders.index') }}" class="btn btn-primary">
+      <span>➕</span>
+      <span>Create New Order</span>
+    </a>
+  </div>
+</div>
+
+<!-- ── 4 Top Stat Cards ──────────────────────────────────────────────────────── -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon primary">💰</div>
+    <div class="stat-content">
+      <div class="stat-label">Today's Sales</div>
+      <div class="stat-value">₹ {{ "{:,.2f}".format(data.today_sales) }}</div>
+      <div class="stat-trend positive">↗ +12% vs yesterday</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon danger">🧾</div>
+    <div class="stat-content">
+      <div class="stat-label">Bills Generated</div>
+      <div class="stat-value">{{ data.bills_count }}</div>
+      <div class="stat-trend positive">↗ +7% vs yesterday</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon info">🍽</div>
+    <div class="stat-content">
+      <div class="stat-label">Menu Items</div>
+      <div class="stat-value">{{ data.menu_count }}</div>
+      <div class="stat-trend neutral">Active food catalog</div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon warning">👥</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Customers</div>
+      <div class="stat-value">{{ data.customers_count }}</div>
+      <div class="stat-trend positive">↗ +5% this month</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts Row (Sales Trend & Order Type Donut) ────────────────────────────── -->
+<div class="grid-2col">
+  <!-- Sales Trend -->
+  <div class="card">
+    <div class="card-title">
+      <span>📈 Sales Overview (Last 7 Days)</span>
+      <span class="badge badge-primary">Daily Revenue</span>
+    </div>
+    <div style="height: 260px; position: relative;">
+      <canvas id="salesOverviewChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Order Type Donut -->
+  <div class="card">
+    <div class="card-title">
+      <span>🍩 Order Type Distribution</span>
+      <span class="badge badge-info">Dine-in / Delivery</span>
+    </div>
+    <div style="height: 260px; position: relative;">
+      <canvas id="orderTypeChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Tables Row (Top 5 Menu Items & Recent Orders) ──────────────────────────── -->
+<div class="grid-2col">
+  <!-- Top 5 Menu Items -->
+  <div class="card">
+    <div class="card-title">
+      <span>🔥 Top 5 Menu Items (Today)</span>
+      <a href="{{ url_for('menu.index') }}" style="font-size:12px; color:var(--primary); text-decoration:none; font-weight:600;">View Menu &rarr;</a>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Item Name</th>
+            <th>Category</th>
+            <th>Orders</th>
+            <th>Revenue (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in data.top_items %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td style="font-weight:600;">{{ item.name }}</td>
+            <td><span class="badge badge-primary">{{ item.category }}</span></td>
+            <td>{{ item.orders_cnt }}</td>
+            <td style="font-weight:700; color:var(--primary);">₹ {{ "{:,.2f}".format(item.rev) }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" style="text-align:center; color:var(--text-secondary); padding:24px;">No sales data recorded yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Orders -->
+  <div class="card">
+    <div class="card-title">
+      <span>🕒 Recent Orders</span>
+      <a href="{{ url_for('orders.index') }}" style="font-size:12px; color:var(--primary); text-decoration:none; font-weight:600;">View Orders &rarr;</a>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Status</th>
+            <th>Total (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ord in data.recent_orders %}
+          <tr>
+            <td>
+              <a href="{{ url_for('orders.index', order_id=ord.id) }}" style="font-weight:700; color:var(--primary); text-decoration:none;">
+                #{{ ord.id }}
+              </a>
+            </td>
+            <td>{{ ord.customer_name }}</td>
+            <td>
+              {% if ord.status == 'closed' %}
+                <span class="badge badge-success">Completed</span>
+              {% else %}
+                <span class="badge badge-warning">Pending</span>
+              {% endif %}
+            </td>
+            <td style="font-weight:700;">₹ {{ "{:,.2f}".format(ord.total) }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" style="text-align:center; color:var(--text-secondary); padding:24px;">No orders available yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── Bottom Row: Quick Actions & System Status ─────────────────────────────── -->
+<div class="grid-2col">
+  <div class="card">
+    <div class="card-title">⚡ Quick Actions</div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
+      <a href="{{ url_for('orders.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
+        <span style="font-size:20px;">➕</span>
+        <span>New Order</span>
+      </a>
+      <a href="{{ url_for('menu.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
+        <span style="font-size:20px;">🍽</span>
+        <span>Manage Menu</span>
+      </a>
+      <a href="{{ url_for('billing_history.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
+        <span style="font-size:20px;">🧾</span>
+        <span>View Bills</span>
+      </a>
+      <a href="{{ url_for('customers.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
+        <span style="font-size:20px;">👥</span>
+        <span>Add Customer</span>
+      </a>
+      <a href="{{ url_for('settings.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
+        <span style="font-size:20px;">⚙</span>
+        <span>Settings</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🛡 System Status</div>
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+      <div style="background:var(--bg-card-alt); border-radius:8px; padding:12px; display:flex; align-items:center; gap:10px;">
+        <span style="font-size:22px;">🗄</span>
+        <div>
+          <div style="font-size:11px; color:var(--text-secondary);">Database</div>
+          <div style="font-weight:700; color:var(--success);">Connected 🟢</div>
+        </div>
+      </div>
+      <div style="background:var(--bg-card-alt); border-radius:8px; padding:12px; display:flex; align-items:center; gap:10px;">
+        <span style="font-size:22px;">⚡</span>
+        <div>
+          <div style="font-size:11px; color:var(--text-secondary);">Web Server</div>
+          <div style="font-weight:700; color:var(--success);">Running 🟢</div>
+        </div>
+      </div>
+      <div style="background:var(--bg-card-alt); border-radius:8px; padding:12px; display:flex; align-items:center; gap:10px;">
+        <span style="font-size:22px;">📄</span>
+        <div>
+          <div style="font-size:11px; color:var(--text-secondary);">Audit Logs</div>
+          <div style="font-weight:700; color:var(--success);">Active 🟢</div>
+        </div>
+      </div>
+      <div style="background:var(--bg-card-alt); border-radius:8px; padding:12px; display:flex; align-items:center; gap:10px;">
+        <span style="font-size:22px;">🐛</span>
+        <div>
+          <div style="font-size:11px; color:var(--text-secondary);">Open Defects</div>
+          <div style="font-weight:700; color:{% if data.open_bugs_count %}var(--danger){% else %}var(--success){% endif %};">
+            {{ data.open_bugs_count }} Issues
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Sales Trend Chart
+  const salesDays = {{ days_json|safe }};
+  const salesAmounts = {{ day_sales_json|safe }};
+  const billCounts = {{ day_bills_json|safe }};
+
+  const ctxSales = document.getElementById('salesOverviewChart').getContext('2d');
+  new Chart(ctxSales, {
+    type: 'bar',
+    data: {
+      labels: salesDays,
+      datasets: [
+        {
+          label: 'Sales (₹)',
+          data: salesAmounts,
+          backgroundColor: '#10B981',
+          borderRadius: 6,
+          yAxisID: 'y',
+        },
+        {
+          label: 'Number of Bills',
+          data: billCounts,
+          type: 'line',
+          borderColor: '#064E3B',
+          backgroundColor: '#064E3B',
+          borderWidth: 2.5,
+          tension: 0.3,
+          yAxisID: 'y1',
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          type: 'linear',
+          display: true,
+          position: 'left',
+          grid: { color: '#E2E8F0' },
+          ticks: { font: { size: 10 }, color: '#64716A' }
+        },
+        y1: {
+          type: 'linear',
+          display: true,
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          ticks: { font: { size: 10 }, color: '#64716A' }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { font: { size: 10 }, color: '#64716A' }
+        }
+      },
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+      }
+    }
+  });
+
+  // Order Distribution Donut Chart
+  const ctxDonut = document.getElementById('orderTypeChart').getContext('2d');
+  new Chart(ctxDonut, {
+    type: 'doughnut',
+    data: {
+      labels: ['Dine-in (57%)', 'Takeaway (29%)', 'Delivery (14%)'],
+      datasets: [{
+        data: [{{ data.dine_in_cnt }}, {{ data.takeaway_cnt }}, {{ data.delivery_cnt }}],
+        backgroundColor: ['#10B981', '#F59E0B', '#3B82F6'],
+        borderWidth: 2,
+        borderColor: '#FFFFFF'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+      },
+      cutout: '65%'
+    }
+  });
+</script>
+{% endblock %}

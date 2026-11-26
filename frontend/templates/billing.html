@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Billing & Invoicing{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h2>🧾 Billing & Invoicing</h2>
+    <p>Calculate GST-compliant bills, record payments, and generate official dining receipts.</p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <div class="breadcrumbs" style="margin-bottom:0;">
+      <span>🏠 Dashboard</span> › <span>Billing</span>
+    </div>
+    <a href="{{ url_for('billing_history.index') }}" class="btn btn-secondary">
+      <span>🕒</span>
+      <span>Billing History</span>
+    </a>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <!-- ── Left Column: Select Order (1), Order Details (2), Items (3) ──────────── -->
+  <div>
+    <!-- 1. Select Order -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. Select Order for Invoicing</span>
+        <span class="badge badge-primary">{{ orders|length }} Orders</span>
+      </div>
+
+      <div class="table-responsive" style="max-height:220px; overflow-y:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Customer</th>
+              <th>Date & Time</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ord in orders %}
+            <tr style="{% if ord.id == selected_order_id %}background:#E8F7EE; font-weight:700;{% endif %}">
+              <td>#{{ ord.id }}</td>
+              <td>{{ ord.customer_name }}</td>
+              <td style="font-size:11px; color:var(--text-secondary);">{{ ord.created_at[:16] }}</td>
+              <td>
+                {% if ord.status == 'closed' %}
+                  <span class="badge badge-success">Billed</span>
+                {% else %}
+                  <span class="badge badge-warning">Pending</span>
+                {% endif %}
+              </td>
+              <td>₹ {{ "{:,.2f}".format(ord.total) }}</td>
+              <td>
+                <a href="{{ url_for('billing.index', order_id=ord.id) }}" class="btn btn-primary btn-sm">Load</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2. Order Details -->
+    {% if selected_order_id %}
+    <div class="card">
+      <div class="card-title">2. Order Details (Order #{{ selected_order_id }})</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Invoice Number</label>
+          <input type="text" class="form-control" value="INV-{{ "%04d"|format(selected_order_id) }}" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Customer Name</label>
+          <input type="text" class="form-control" value="{{ selected_order.customer_name if selected_order else 'Walk-in' }}" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Table</label>
+          <input type="text" class="form-control" value="Table 1" readonly>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Itemized Bill -->
+    <div class="card">
+      <div class="card-title">3. Itemized Bill Items</div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item Name</th>
+              <th>Price</th>
+              <th>Quantity</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in items %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td style="font-weight:700;">{{ it.name }}</td>
+              <td>₹ {{ "{:,.2f}".format(it.unit_price) }}</td>
+              <td>{{ it.quantity }}</td>
+              <td style="font-weight:700; color:var(--primary);">₹ {{ "{:,.2f}".format(it.line_total) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" style="text-align:center; padding:20px; color:var(--text-secondary);">
+                Order has no items.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ── Right Column: 4. Bill Summary, Payment & 5. Invoice Preview ────────── -->
+  <div>
+    {% if selected_order_id and bill_calc %}
+    <!-- 4. Summary & Payment -->
+    <div class="card">
+      <div class="card-title">
+        <span>4. Payment & Calculation</span>
+        {% if already_billed %}
+          <span class="badge badge-success">Already Billed</span>
+        {% else %}
+          <span class="badge badge-warning">Ready to Finalize</span>
+        {% endif %}
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+        <span style="color:var(--text-secondary);">Subtotal:</span>
+        <span style="font-weight:700;">₹ {{ "{:,.2f}".format(bill_calc.subtotal) }}</span>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+        <span style="color:var(--text-secondary);">Tax (GST {{ bill_calc.gst_rate }}%):</span>
+        <span style="font-weight:700;">₹ {{ "{:,.2f}".format(bill_calc.gst_amount) }}</span>
+      </div>
+
+      <div style="background:var(--primary-light); padding:14px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+        <span style="font-weight:700; font-size:16px; color:var(--primary);">Grand Total:</span>
+        <span style="font-weight:800; font-size:22px; color:var(--primary);">₹ {{ "{:,.2f}".format(bill_calc.total) }}</span>
+      </div>
+
+      <!-- Payment Method -->
+      <div class="form-group">
+        <label class="form-label">Payment Method</label>
+        <div style="display:flex; gap:12px;">
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;">
+            <input type="radio" name="pay_method" value="Cash" checked> Cash
+          </label>
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;">
+            <input type="radio" name="pay_method" value="UPI"> UPI / QR
+          </label>
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;">
+            <input type="radio" name="pay_method" value="Card"> Card
+          </label>
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-bottom:16px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Received (₹)</label>
+          <input type="number" id="amtReceived" class="form-control" value="{{ bill_calc.total }}" oninput="calcChange({{ bill_calc.total }})">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Change (₹)</label>
+          <input type="text" id="amtChange" class="form-control" value="0.00" readonly>
+        </div>
+      </div>
+
+      {% if not already_billed %}
+      <form method="POST" action="{{ url_for('billing.generate', order_id=selected_order_id) }}">
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:12px; font-size:15px; margin-bottom:8px;">
+          ✅ Generate & Save Bill
+        </button>
+      </form>
+      {% endif %}
+
+      <a href="{{ url_for('billing.print_invoice', order_id=selected_order_id) }}" target="_blank" class="btn btn-secondary" style="width:100%;">
+        🖨 Open Print Preview
+      </a>
+    </div>
+
+    <!-- 5. Paper Invoice Preview -->
+    <div class="card">
+      <div class="card-title">
+        <span>5. Paper Receipt Preview</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Print Receipt</button>
+      </div>
+
+      <div class="invoice-paper">
+        <div class="center">
+          <strong style="font-size:16px;">🍽 SPICE GARDEN</strong><br>
+          <span style="font-size:11px;">Restaurant Billing System</span><br>
+          <span style="font-size:10px;">123 Food Street, Pune | Ph: +91 9876543210</span><br>
+          <strong>INVOICE: INV-{{ "%04d"|format(selected_order_id) }}</strong>
+        </div>
+        <hr>
+        <div style="font-size:11px; display:flex; justify-content:space-between;">
+          <span>Order: #{{ selected_order_id }}</span>
+          <span>Customer: {{ selected_order.customer_name if selected_order else 'Walk-in' }}</span>
+        </div>
+        <hr>
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="right">Qty</th>
+              <th class="right">Price</th>
+              <th class="right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in items %}
+            <tr>
+              <td>{{ it.name }}</td>
+              <td class="right">{{ it.quantity }}</td>
+              <td class="right">{{ "{:,.2f}".format(it.unit_price) }}</td>
+              <td class="right">{{ "{:,.2f}".format(it.line_total) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <hr>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Subtotal:</span>
+          <strong>₹ {{ "{:,.2f}".format(bill_calc.subtotal) }}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>GST ({{ bill_calc.gst_rate }}%):</span>
+          <span>₹ {{ "{:,.2f}".format(bill_calc.gst_amount) }}</span>
+        </div>
+        <hr>
+        <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:bold;">
+          <span>TOTAL:</span>
+          <span>₹ {{ "{:,.2f}".format(bill_calc.total) }}</span>
+        </div>
+        <hr>
+        <div class="center" style="font-size:11px; color:#555;">
+          Thank you for dining with us! 😊<br>Visit again!
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card" style="text-align:center; padding:40px; color:var(--text-secondary);">
+      <div style="font-size:42px; margin-bottom:10px;">🧾</div>
+      <h3>Select an order on the left</h3>
+      <p style="font-size:13px; margin-top:4px;">Select any pending or open order to review itemized charges and generate receipt.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function calcChange(total) {
+    const received = parseFloat(document.getElementById('amtReceived').value) || 0;
+    const change = Math.max(0, received - total);
+    document.getElementById('amtChange').value = change.toFixed(2);
+  }
+</script>
+{% endblock %}

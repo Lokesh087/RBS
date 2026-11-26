@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Internal Server Error (500){% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 60px 20px;">
+  <div style="font-size: 64px; margin-bottom: 16px;">⚠️</div>
+  <h1 style="font-size: 28px; font-weight: 800; color: var(--danger); margin-bottom: 8px;">500 – Internal Server Error</h1>
+  <p style="color: var(--text-secondary); max-width: 480px; margin: 0 auto 24px; font-size: 14px;">
+    An unexpected server exception was caught. The details have been safely logged to the Error Logs module per TQM Goal Q09.
+  </p>
+  {% if error %}
+    <div style="max-width: 550px; margin: 0 auto 24px; background: #FEE2E2; border: 1px solid #FECACA; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 12px; color: #991B1B; text-align: left;">
+      {{ error }}
+    </div>
+  {% endif %}
+  <div style="display: flex; gap: 12px; justify-content: center;">
+    <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-primary">
+      <span>📊</span>
+      <span>Return to Dashboard</span>
+    </a>
+    <a href="{{ url_for('logs.index') }}" class="btn btn-secondary">
+      <span>📜</span>
+      <span>View Error Logs</span>
+    </a>
+  </div>
+</div>
+{% endblock %}

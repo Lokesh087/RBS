@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} &ndash; Spice Garden</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% block extra_head %}{% endblock %}
+  <style>
+    /* Role badge pill in sidebar */
+    .sidebar-role-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      margin-left: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    /* Disabled / hidden nav link placeholder (keeps spacing) */
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.4);
+      padding: 10px 16px 4px;
+    }
+    /* inventory form inline row */
+    .form-inline-row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+    /* table row highlight for low stock */
+    .row-danger td { background: rgba(239,68,68,0.06); }
+    /* small btn */
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+
+    <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="sidebar-brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo"
+             onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'><text y=\'20\' font-size=\'20\'>&#127869;</text></svg>'">
+        <div>
+          <h1>Spice Garden</h1>
+          <p>Restaurant Billing System</p>
+        </div>
+      </div>
+
+      {% set role = current_user.role if current_user else '' %}
+
+      <nav class="sidebar-nav">
+
+        <!-- Dashboard — all roles except waiter see it -->
+        {% if role in ['developer','owner','manager','counter','chef','waiter'] %}
+        <a href="{{ url_for('dashboard.dashboard') }}"
+           class="nav-link {% if request.endpoint == 'dashboard.dashboard' %}active{% endif %}">
+          <span class="nav-icon">&#128202;</span>
+          <span>Dashboard</span>
+        </a>
+        {% endif %}
+
+        <!-- ── Chef-only section ───────────────────────────────────────────── -->
+        {% if role == 'chef' %}
+        <div class="nav-section-label">Kitchen</div>
+        <a href="{{ url_for('inventory.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('inventory.') %}active{% endif %}">
+          <span class="nav-icon">&#128246;</span>
+          <span>Kitchen Inventory</span>
+        </a>
+        {% endif %}
+
+        <!-- ── Waiter section ──────────────────────────────────────────────── -->
+        {% if role == 'waiter' %}
+        <div class="nav-section-label">Service</div>
+        <a href="{{ url_for('menu.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('menu.') %}active{% endif %}">
+          <span class="nav-icon">&#127869;</span>
+          <span>View Menu</span>
+        </a>
+        <a href="{{ url_for('orders.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('orders.') %}active{% endif %}">
+          <span class="nav-icon">&#128203;</span>
+          <span>Take Order</span>
+        </a>
+        {% endif %}
+
+        <!-- ── Counter section ─────────────────────────────────────────────── -->
+        {% if role == 'counter' %}
+        <div class="nav-section-label">Billing</div>
+        <a href="{{ url_for('orders.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('orders.') %}active{% endif %}">
+          <span class="nav-icon">&#128203;</span>
+          <span>Order Management</span>
+        </a>
+        <a href="{{ url_for('billing.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('billing.') and not request.endpoint.startswith('billing_history.') %}active{% endif %}">
+          <span class="nav-icon">&#129534;</span>
+          <span>Billing</span>
+        </a>
+        <a href="{{ url_for('billing_history.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('billing_history.') %}active{% endif %}">
+          <span class="nav-icon">&#128336;</span>
+          <span>Billing History</span>
+        </a>
+        {% endif %}
+
+        <!-- ── Manager / Owner / Developer full nav ───────────────────────── -->
+        {% if role in ['developer','owner','manager'] %}
+        <div class="nav-section-label">Operations</div>
+        <a href="{{ url_for('menu.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('menu.') %}active{% endif %}">
+          <span class="nav-icon">&#127869;</span>
+          <span>Menu Management</span>
+        </a>
+        <a href="{{ url_for('orders.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('orders.') %}active{% endif %}">
+          <span class="nav-icon">&#128203;</span>
+          <span>Order Management</span>
+        </a>
+        <a href="{{ url_for('billing.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('billing.') and not request.endpoint.startswith('billing_history.') %}active{% endif %}">
+          <span class="nav-icon">&#129534;</span>
+          <span>Billing</span>
+        </a>
+        <a href="{{ url_for('billing_history.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('billing_history.') %}active{% endif %}">
+          <span class="nav-icon">&#128336;</span>
+          <span>Billing History</span>
+        </a>
+        <a href="{{ url_for('customers.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('customers.') %}active{% endif %}">
+          <span class="nav-icon">&#128101;</span>
+          <span>Customer Management</span>
+        </a>
+        <a href="{{ url_for('inventory.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('inventory.') %}active{% endif %}">
+          <span class="nav-icon">&#128246;</span>
+          <span>Kitchen Inventory</span>
+        </a>
+
+        <div class="nav-section-label">Admin</div>
+        <a href="{{ url_for('settings.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('settings.') %}active{% endif %}">
+          <span class="nav-icon">&#9881;</span>
+          <span>System Settings</span>
+        </a>
+        <a href="{{ url_for('activity.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('activity.') %}active{% endif %}">
+          <span class="nav-icon">&#128221;</span>
+          <span>Activity Logs</span>
+        </a>
+        <a href="{{ url_for('bugs.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('bugs.') %}active{% endif %}">
+          <span class="nav-icon">&#128027;</span>
+          <span>Bug Tracker</span>
+        </a>
+        <a href="{{ url_for('quality.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('quality.') %}active{% endif %}">
+          <span class="nav-icon">&#128200;</span>
+          <span>Quality Dashboard</span>
+        </a>
+        {% if role == 'developer' %}
+        <a href="{{ url_for('logs.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('logs.') %}active{% endif %}">
+          <span class="nav-icon">&#9888;</span>
+          <span>Error Logs</span>
+        </a>
+        {% endif %}
+        {% endif %}
+
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-banner">
+          <img src="{{ url_for('static', filename='images/sidebar_banner.png') }}" alt="Good Food Good Mood"
+               onerror="this.style.display='none'">
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="logout-btn">
+          <span>&#128682;</span>
+          <span>Logout ({{ role|title if role else 'User' }})</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ── Main Content ──────────────────────────────────────────────────────── -->
+    <main class="main-content">
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">&#9776;</button>
+          <div class="global-search">
+            <span>&#128269;</span>
+            <input type="text" id="globalSearchInput" placeholder="Search menu, orders, invoices, bugs...">
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="notif-pill" title="Active Quality / Defect Alerts">
+            <span>&#128276;</span>
+            <span class="notif-badge">3</span>
+          </div>
+
+          <div class="user-profile-chip">
+            <div class="user-avatar">
+              {{ current_user.username[0]|upper if current_user else 'A' }}
+            </div>
+            <div class="user-info">
+              <div class="user-name">{{ current_user.username|title if current_user else 'Admin' }}</div>
+              <div class="user-role">{{ current_user.role|title if current_user else 'Staff' }}</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Container -->
+      <div class="page-container">
+        <!-- Flash Messages -->
+        <div class="flash-messages">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                  <span>{{ message }}</span>
+                  <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-size:16px;">&times;</button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+        </div>
+
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

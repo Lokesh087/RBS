@@ -331,6 +331,10 @@ body {
   box-shadow: var(--shadow-sm);
   padding: 20px;
   margin-bottom: 20px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .card-title {
@@ -630,14 +634,44 @@ body {
 /* ── Responsive Grid Columns ──────────────────────────────────────────────── */
 .grid-2col {
   display: grid;
-  grid-template-columns: 65% 35%;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
   gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .grid-3col {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.grid-2col > *,
+.grid-3col > * {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+
+/* ── Fixed Chart Container (Prevents infinite resizing in Chart.js) ───────── */
+.chart-container {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 260px !important;
+  max-height: 260px !important;
+  min-height: 260px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+canvas {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  display: block;
+  box-sizing: border-box !important;
 }
 
 /* ── Printable Receipt ─────────────────────────────────────────────────────── */

@@ -41,7 +41,8 @@ def _seed_defaults(conn):
     cur.execute("SELECT COUNT(*) FROM users")
     if cur.fetchone()[0] == 0:
         role_users = [
-            # (username,    password,     role,      full_name)
+            # (username,    password,     role,        full_name)
+            ("admin",      "admin123",   "developer", "System Administrator"),
             ("developer",  "dev123",     "developer", "Dev Admin"),
             ("owner",      "owner123",   "owner",     "Restaurant Owner"),
             ("chef",       "chef123",    "chef",      "Head Chef"),

@@ -66,7 +66,7 @@
       <span>📈 Sales Overview (Last 7 Days)</span>
       <span class="badge badge-primary">Daily Revenue</span>
     </div>
-    <div style="height: 260px; position: relative;">
+    <div class="chart-container">
       <canvas id="salesOverviewChart"></canvas>
     </div>
   </div>
@@ -77,7 +77,7 @@
       <span>🍩 Order Type Distribution</span>
       <span class="badge badge-info">Dine-in / Delivery</span>
     </div>
-    <div style="height: 260px; position: relative;">
+    <div class="chart-container">
       <canvas id="orderTypeChart"></canvas>
     </div>
   </div>
@@ -239,8 +239,12 @@
   const salesAmounts = {{ day_sales_json|safe }};
   const billCounts = {{ day_bills_json|safe }};
 
+  if (window._salesChartInstance) {
+    try { window._salesChartInstance.destroy(); } catch (e) {}
+  }
+
   const ctxSales = document.getElementById('salesOverviewChart').getContext('2d');
-  new Chart(ctxSales, {
+  window._salesChartInstance = new Chart(ctxSales, {
     type: 'bar',
     data: {
       labels: salesDays,
@@ -267,6 +271,10 @@
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      resizeDelay: 200,
+      animation: {
+        duration: 400
+      },
       scales: {
         y: {
           type: 'linear',
@@ -294,8 +302,12 @@
   });
 
   // Order Distribution Donut Chart
+  if (window._donutChartInstance) {
+    try { window._donutChartInstance.destroy(); } catch (e) {}
+  }
+
   const ctxDonut = document.getElementById('orderTypeChart').getContext('2d');
-  new Chart(ctxDonut, {
+  window._donutChartInstance = new Chart(ctxDonut, {
     type: 'doughnut',
     data: {
       labels: ['Dine-in (57%)', 'Takeaway (29%)', 'Delivery (14%)'],
@@ -309,6 +321,10 @@
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      resizeDelay: 200,
+      animation: {
+        duration: 400
+      },
       plugins: {
         legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
       },

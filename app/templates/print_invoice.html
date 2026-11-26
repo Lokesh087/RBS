@@ -164,11 +164,11 @@
         </tr>
       </thead>
       <tbody>
-        {% for item in bill.items %}
+        {% for item in bill.get('items', []) %}
           <tr>
             <td>{{ item.name }}</td>
             <td class="right">{{ item.quantity }}</td>
-            <td class="right">{{ "%.0f"|format(item.price) }}</td>
+            <td class="right">{{ "%.0f"|format(item.price if item.price is defined else item.unit_price) }}</td>
             <td class="right">{{ "%.2f"|format(item.line_total) }}</td>
           </tr>
         {% endfor %}

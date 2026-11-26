@@ -6,7 +6,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from app import create_app
-from modules.menu import add_menu_item
+from modules.menu import add_menu_item, get_all_menu_items
 from modules.customers import add_customer
 from modules.orders import create_order, add_order_item
 
@@ -111,8 +111,10 @@ class TestWebPages:
         assert b"Order Management" in res.data
 
         # Add sample item
-        ok, item_id = add_menu_item("Paneer Tikka", "Starter", 220.0)
+        ok, _ = add_menu_item("Paneer Tikka Special", "Starter", 220.0)
         assert ok
+        matching = [it for it in get_all_menu_items() if it["name"] == "Paneer Tikka Special"]
+        item_id = matching[0]["id"]
         ok, order_id = create_order()
         assert ok
 
@@ -122,12 +124,14 @@ class TestWebPages:
             "quantity": "2"
         }, follow_redirects=True)
         assert res.status_code == 200
-        assert b"Paneer Tikka" in res.data
+        assert b"Paneer Tikka Special" in res.data
 
     def test_billing_and_history(self, auth_client):
         # Setup order with item
-        ok, item_id = add_menu_item("Butter Naan", "Breads", 40.0)
+        ok, _ = add_menu_item("Butter Naan Fresh", "Bread", 40.0)
         assert ok
+        matching = [it for it in get_all_menu_items() if it["name"] == "Butter Naan Fresh"]
+        item_id = matching[0]["id"]
         ok, order_id = create_order()
         assert ok
         ok, _ = add_order_item(order_id, item_id, 3, 40.0)

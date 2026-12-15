@@ -4,7 +4,7 @@ import functools
 from flask import Flask, session, redirect, url_for, request, render_template, flash, abort
 
 from app.config import Config
-from database.db import init_db
+from database.db import get_connection, init_db
 from quality.error_logger import log_info, log_error
 
 # ── Role hierarchy ────────────────────────────────────────────────────────────
@@ -16,6 +16,7 @@ from quality.error_logger import log_info, log_error
 # waiter     → new orders + view menu
 
 ROLE_WEIGHTS = {
+    "admin":     110,
     "developer": 100,
     "owner":      90,
     "manager":    70,
@@ -25,6 +26,26 @@ ROLE_WEIGHTS = {
     "customer":   20,
     "supplier":   20,
 }
+
+
+def _refresh_session_user():
+    """Revalidate account status and role on every protected request."""
+    active = session.get("user")
+    if not active or not active.get("id"):
+        return False
+    conn = get_connection()
+    try:
+        user = conn.execute(
+            "SELECT id, username, role, customer_id, supplier_id, is_active, session_version FROM users WHERE id=?",
+            (active["id"],),
+        ).fetchone()
+    finally:
+        conn.close()
+    if not user or not user["is_active"] or user["session_version"] != active.get("session_version", 0):
+        session.clear()
+        return False
+    session["user"] = dict(user)
+    return True
 
 
 def home_endpoint_for_role(role):
@@ -40,7 +61,7 @@ def login_required(view):
     """View decorator ensuring user is authenticated."""
     @functools.wraps(view)
     def wrapped_view(**kwargs):
-        if "user" not in session:
+        if not _refresh_session_user():
             return redirect(url_for("auth.login", next=request.path))
         return view(**kwargs)
     return wrapped_view
@@ -53,10 +74,13 @@ def roles_required(*allowed_roles):
     def decorator(view):
         @functools.wraps(view)
         def wrapped_view(**kwargs):
-            if "user" not in session:
+            if not _refresh_session_user():
                 return redirect(url_for("auth.login", next=request.path))
             user_role = session["user"].get("role", "")
-            if user_role not in allowed_roles:
+            has_access = user_role in allowed_roles or (
+                user_role == "admin" and any(role in allowed_roles for role in ("admin", "developer"))
+            )
+            if not has_access:
                 flash(
                     f"🔒 Access Denied. Your role ({user_role.title()}) does not "
                     f"have permission to view this page.",
@@ -96,6 +120,7 @@ def create_app(config_class=Config):
     from app.routes.feedback import feedback_bp
     from app.routes.customer_portal import customer_portal_bp
     from app.routes.supplier_portal import supplier_portal_bp
+    from app.routes.user_accounts import user_accounts_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -113,6 +138,7 @@ def create_app(config_class=Config):
     app.register_blueprint(feedback_bp)
     app.register_blueprint(customer_portal_bp)
     app.register_blueprint(supplier_portal_bp)
+    app.register_blueprint(user_accounts_bp)
 
     # Context processor for templates
     @app.context_processor

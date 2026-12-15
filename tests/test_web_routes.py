@@ -24,8 +24,8 @@ def client():
 def auth_client(client):
     # Perform login
     response = client.post("/login", data={
-        "username": "manu",
-        "password": "menu@1234"
+        "username": "admin",
+        "password": "admin123"
     }, follow_redirects=True)
     assert response.status_code == 200
     return client
@@ -101,6 +101,92 @@ class TestAuthentication:
         res = auth_client.get("/logout", follow_redirects=True)
         assert res.status_code == 200
         assert b"Login" in res.data or b"Username" in res.data
+
+
+class TestAdminUserManagement:
+    def _csrf(self, client):
+        with client.session_transaction() as session:
+            return session["user_management_csrf"]
+
+    def test_admin_can_create_login_and_password_is_hashed(self, client):
+        client.post("/login", data={"username": "admin", "password": "admin123"})
+        page = client.get("/admin/users")
+        assert page.status_code == 200
+        assert b"Login &amp; Account Management" in page.data
+        response = client.post("/admin/users/create", data={
+            "csrf_token": self._csrf(client), "username": "newcashier",
+            "full_name": "New Cashier", "role": "counter",
+            "password": "TemporaryPass123", "customer_id": "", "supplier_id": "",
+        })
+        assert response.status_code == 302
+        from database.db import get_connection
+        from werkzeug.security import check_password_hash
+        conn = get_connection()
+        user = conn.execute("SELECT * FROM users WHERE username='newcashier'").fetchone()
+        conn.close()
+        assert user["role"] == "counter" and user["is_active"] == 1
+        assert check_password_hash(user["password"], "TemporaryPass123")
+
+    def test_seeded_admin_is_a_distinct_system_role(self):
+        from database.db import get_connection
+        conn = get_connection()
+        role = conn.execute("SELECT role FROM users WHERE username='admin'").fetchone()[0]
+        conn.close()
+        assert role == "admin"
+
+    def test_admin_cannot_disable_own_account(self, client):
+        client.post("/login", data={"username": "admin", "password": "admin123"})
+        client.get("/admin/users")
+        from database.db import get_connection
+        conn = get_connection()
+        admin_id = conn.execute("SELECT id FROM users WHERE username='admin'").fetchone()[0]
+        conn.close()
+        response = client.post(f"/admin/users/{admin_id}/update", data={
+            "csrf_token": self._csrf(client), "full_name": "System Administrator",
+            "role": "admin", "is_active": "0",
+        }, follow_redirects=True)
+        assert b"cannot remove or disable your own administrator access" in response.data
+
+    def test_password_reset_invalidates_existing_web_session(self, client):
+        from database.db import get_connection
+        from modules.user_accounts import create_user_account, reset_user_password
+
+        ok, _, user_id = create_user_account("sessionuser", "Session User", "TemporaryPass123", "manager")
+        assert ok
+        conn = get_connection()
+        user = dict(conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone())
+        conn.close()
+        with client.session_transaction() as session:
+            session["user"] = user
+
+        ok, _ = reset_user_password(user_id, "ChangedTempPass123")
+        assert ok
+        response = client.get("/dashboard", follow_redirects=False)
+        assert response.status_code == 302
+        assert "/login" in response.headers["Location"]
+
+    def test_manager_cannot_view_login_accounts(self, client):
+        client.post("/login", data={"username": "manager", "password": "manager123"})
+        response = client.get("/admin/users", follow_redirects=False)
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith("/dashboard")
+        assert b"Login Accounts" not in client.get("/dashboard").data
+
+    def test_admin_can_disable_an_account_and_login_is_blocked(self, client):
+        client.post("/login", data={"username": "admin", "password": "admin123"})
+        client.get("/admin/users")
+        from database.db import get_connection
+        conn = get_connection()
+        target_id = conn.execute("SELECT id FROM users WHERE username='manager'").fetchone()[0]
+        conn.close()
+        response = client.post(f"/admin/users/{target_id}/update", data={
+            "csrf_token": self._csrf(client), "full_name": "Floor Manager",
+            "role": "manager", "is_active": "0",
+        })
+        assert response.status_code == 302
+        client.get("/logout")
+        login = client.post("/login", data={"username": "manager", "password": "manager123"}, follow_redirects=True)
+        assert b"Invalid username or password" in login.data
 
 
 class TestWebPages:

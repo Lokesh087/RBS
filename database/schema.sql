@@ -1,6 +1,6 @@
 -- Restaurant Billing System - SQLite Schema
 -- TQM Project: Q09 – Reduce Bugs
--- Roles: developer | owner | chef | manager | counter | waiter
+-- Roles: admin | developer | owner | manager | counter | chef | waiter | customer | supplier
 
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
     full_name TEXT DEFAULT '',
     customer_id INTEGER,
     supplier_id INTEGER,
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+    session_version INTEGER NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

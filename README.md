@@ -30,7 +30,7 @@ A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, w
 | **Tech Stack** | Python 3.11 · Flask · SQLite3 · Jinja2 · Chart.js |
 | **TQM Tools** | FMEA · SIPOC · CTQ · Pareto · Fishbone · PDCA · SQC |
 | **Q09 Features** | Strict Validation · Exception Handling · Module Tests · Bug Tracker · Error Logs |
-| **Roles** | Developer · Owner · Manager · Chef · Counter · Waiter · Customer · Supplier |
+| **Roles** | System Admin · Developer · Owner · Manager · Chef · Counter · Waiter · Customer · Supplier |
 
 ---
 
@@ -191,8 +191,9 @@ RBS/                                    ← Project Root
 
 ```mermaid
 flowchart LR
-    LOGIN["🔐 Web and desktop login\n8 stakeholder roles"]
+    LOGIN["🔐 Web and desktop login\n9 stakeholder and system roles"]
 
+    LOGIN --> ADM["🔐 System Admin"]
     LOGIN --> DEV["💻 Developer"]
     LOGIN --> OWN["🏪 Owner"]
     LOGIN --> CHF["👨‍🍳 Chef"]
@@ -202,6 +203,7 @@ flowchart LR
     LOGIN --> CUS["👤 Customer"]
     LOGIN --> SUP["🚚 Supplier"]
 
+    ADM --> ADMP["Individual account lifecycle\nCreate · assign role · disable\nReset password · revoke sessions"]
     DEV --> DEVP["All pages\n+ Error Logs\n+ Debug Tools"]
     OWN --> OWNP["All pages\n+ Reports\n+ Settings"]
     CHF --> CHFP["Kitchen Inventory\nAdd / Use / Restock\nRaw Materials"]
@@ -484,3 +486,4 @@ feat: initial CRUD modules (menu, orders, billing, customers)
   <strong>🍽️ Spice Garden Restaurant Billing System</strong><br>
   Built with ❤️ for TQM Q09 | Python · Flask · SQLite · Jinja2
 </div>
+    style ADM fill:#0f766e,color:#fff

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Login & Account Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <h2>🔐 Login &amp; Account Management</h2>
+    <p>Create individual accounts, assign the least-privilege role, reset passwords, and disable access when a person leaves.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title"><span>➕ Create an account</span><span class="badge badge-primary">Administrator only</span></div>
+  <form method="post" action="{{ url_for('user_accounts.create') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Full name</label><input class="form-control" name="full_name" maxlength="100" required></div>
+      <div class="form-group"><label class="form-label">Username</label><input class="form-control" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]+" autocomplete="off" required></div>
+      <div class="form-group"><label class="form-label">Role</label><select class="form-control" name="role" required>{% for role in roles %}<option value="{{ role }}">{{ role|title }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label">Temporary password (12+ characters)</label><input class="form-control" name="password" type="password" minlength="12" autocomplete="new-password" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Linked customer record (for Customer role)</label><select class="form-control" name="customer_id"><option value="">Select a customer</option>{% for c in link_options.customers %}<option value="{{ c.id }}">{{ c.name }} · C{{ c.id }}{% if c.phone %} · {{ c.phone }}{% endif %}</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label">Linked supplier record (for Supplier role)</label><select class="form-control" name="supplier_id"><option value="">Select a supplier</option>{% for s in link_options.suppliers %}<option value="{{ s.id }}">{{ s.supplier_name }} · S{{ s.id }}</option>{% endfor %}</select></div>
+    </div>
+    <button type="submit" class="btn btn-primary">Create login</button>
+    <small style="margin-left:10px;color:var(--text-secondary);">Give the temporary password to the person through a private channel.</small>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title"><span>👥 Individual accounts</span><span class="badge badge-secondary">{{ users|length }} accounts</span></div>
+  <p style="color:var(--text-secondary);font-size:13px;margin:0 0 14px;">Changing a role or access status expires the user's current sessions. Passwords are never shown here; reset creates a new temporary password.</p>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Person / login</th><th>Role</th><th>Linked record</th><th>Access</th><th>Reset password</th><th>Save</th></tr></thead>
+      <tbody>
+      {% for user in users %}
+        {% set form_id = 'update-user-' ~ user.id %}
+        <tr>
+          <td>
+            <input form="{{ form_id }}" class="form-control" name="full_name" value="{{ user.full_name }}" maxlength="100" required style="min-width:150px;margin-bottom:5px;">
+            <strong>@{{ user.username }}</strong>{% if user.id == current_user_id %}<span class="badge badge-info">You</span>{% endif %}
+          </td>
+          <td><select form="{{ form_id }}" class="form-control" name="role">{% for role in roles %}<option value="{{ role }}" {% if user.role == role %}selected{% endif %}>{{ role|title }}</option>{% endfor %}</select></td>
+          <td>
+            <select form="{{ form_id }}" class="form-control" name="customer_id"><option value="">Select customer</option>{% for c in link_options.customers %}<option value="{{ c.id }}" {% if user.customer_id == c.id %}selected{% endif %}>{{ c.name }} · C{{ c.id }}</option>{% endfor %}</select>
+            <select form="{{ form_id }}" class="form-control" name="supplier_id"><option value="">Select supplier</option>{% for s in link_options.suppliers %}<option value="{{ s.id }}" {% if user.supplier_id == s.id %}selected{% endif %}>{{ s.supplier_name }} · S{{ s.id }}</option>{% endfor %}</select>
+          </td>
+          <td>
+            <select form="{{ form_id }}" class="form-control" name="is_active">
+              <option value="1" {% if user.is_active %}selected{% endif %}>Active</option>
+              <option value="0" {% if not user.is_active %}selected{% endif %}>Disabled</option>
+            </select>
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('user_accounts.reset_password', user_id=user.id) }}" style="display:flex;gap:5px;min-width:210px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input class="form-control" type="password" name="password" minlength="12" placeholder="New temp password" autocomplete="new-password" required>
+              <button class="btn btn-secondary btn-sm" type="submit" title="Reset password">Reset</button>
+            </form>
+          </td>
+          <td>
+            <form id="{{ form_id }}" method="post" action="{{ url_for('user_accounts.update', user_id=user.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            </form>
+            <button form="{{ form_id }}" class="btn btn-primary btn-sm" type="submit">Save</button>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center;padding:28px;">No login accounts found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

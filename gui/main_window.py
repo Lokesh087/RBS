@@ -17,6 +17,7 @@ from gui.pages.reports_page import ReportsPage
 from gui.pages.logs_page import LogsPage
 from gui.pages.customer_portal_page import CustomerPortalPage, SupplierPortalPage, SupplierQualityPage
 from gui.pages.inventory_page import InventoryPage
+from gui.pages.user_accounts_page import UserAccountsPage
 
 PAGE_MAP = {
     "dashboard":       DashboardPage,
@@ -34,9 +35,11 @@ PAGE_MAP = {
     "supplier_portal": SupplierPortalPage,
     "supplier_quality": SupplierQualityPage,
     "inventory": InventoryPage,
+    "user_accounts": UserAccountsPage,
 }
 
 ROLE_NAV = {
+    "admin": [key for _, _, key in NAV_ITEMS] + ["supplier_quality", "user_accounts"],
     "developer": [key for _, _, key in NAV_ITEMS] + ["supplier_quality"],
     "owner": [key for _, _, key in NAV_ITEMS if key != "logs"] + ["supplier_quality"],
     "manager": ["dashboard", "menu", "orders", "inventory", "billing", "billing_history", "customers", "settings", "activity", "bugs", "reports", "supplier_quality"],
@@ -48,6 +51,7 @@ ROLE_NAV = {
 }
 
 EXTRA_NAV_ITEMS = [
+    ("Login Accounts", "🔐", "user_accounts"),
     ("My Orders & Feedback", "👤", "customer_portal"),
     ("Supplier Feedback", "🚚", "supplier_portal"),
     ("Supplier Quality", "📦", "supplier_quality"),
@@ -67,6 +71,7 @@ class MainWindow(ctk.CTkFrame):
         self._build()
         allowed = ROLE_NAV.get(self.user.get("role", ""), [])
         self._show_page(allowed[0] if allowed else "dashboard")
+        self.after(15_000, self._check_account_access)
 
     # ── Shell Layout ───────────────────────────────────────────────────────────
     def _build(self):
@@ -245,7 +250,7 @@ class MainWindow(ctk.CTkFrame):
                 return
             if key == "dashboard":
                 page = PageClass(self.content, user=self.user)
-            elif key in ("customer_portal", "supplier_portal"):
+            elif key in ("customer_portal", "supplier_portal", "user_accounts"):
                 page = PageClass(self.content, user=self.user)
             else:
                 page = PageClass(self.content)
@@ -313,3 +318,22 @@ class MainWindow(ctk.CTkFrame):
         from app import _launch_main
         login = LoginPage(master, on_login_success=lambda u: _launch_main(master, u))
         login.pack(fill="both", expand=True)
+
+    def _check_account_access(self):
+        """Enforce admin-side deactivation and password/role revocation in desktop sessions."""
+        from database.db import get_connection
+        from quality.error_logger import log_error
+        try:
+            conn = get_connection()
+            row = conn.execute(
+                "SELECT is_active, session_version FROM users WHERE id=?",
+                (self.user.get("id"),),
+            ).fetchone()
+            conn.close()
+            if not row or not row["is_active"] or row["session_version"] != self.user.get("session_version", 0):
+                self._logout()
+                return
+        except Exception as exc:
+            log_error("Desktop Auth", "Unable to refresh account access state", str(exc))
+        if self.winfo_exists():
+            self.after(15_000, self._check_account_access)

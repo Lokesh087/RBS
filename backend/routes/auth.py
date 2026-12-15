@@ -40,7 +40,7 @@ def login():
         try:
             conn = get_connection()
             user = conn.execute(
-                "SELECT * FROM users WHERE username=?",
+                "SELECT * FROM users WHERE username=? AND is_active=1",
                 (creds["username"],),
             ).fetchone()
             if user:
@@ -68,6 +68,7 @@ def login():
                     "role": user["role"],
                     "customer_id": user["customer_id"],
                     "supplier_id": user["supplier_id"],
+                    "session_version": user["session_version"],
                 }
                 log_info("Auth", f"User '{username}' logged in successfully via web interface.")
                 next_page = request.args.get("next")

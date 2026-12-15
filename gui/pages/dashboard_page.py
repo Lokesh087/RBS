@@ -385,11 +385,11 @@ class DashboardPage(ctk.CTkFrame):
         btn_row.pack(fill="x", padx=16, pady=(0, 16))
         role = self.user.get("role", "")
         all_actions = [
-            ("➕ New Order", PRIMARY, "orders", {"developer", "owner", "manager", "counter", "waiter"}),
-            ("🍽 View Menu", "#0284C7", "menu", {"developer", "owner", "manager", "waiter"}),
-            ("🧾 View Bills", "#7C3AED", "billing_history", {"developer", "owner", "manager", "counter"}),
-            ("👥 Customers", "#D97706", "customers", {"developer", "owner", "manager"}),
-            ("⚙ Settings", "#475569", "settings", {"developer", "owner", "manager"}),
+            ("➕ New Order", PRIMARY, "orders", {"admin", "developer", "owner", "manager", "counter", "waiter"}),
+            ("🍽 View Menu", "#0284C7", "menu", {"admin", "developer", "owner", "manager", "waiter"}),
+            ("🧾 View Bills", "#7C3AED", "billing_history", {"admin", "developer", "owner", "manager", "counter"}),
+            ("👥 Customers", "#D97706", "customers", {"admin", "developer", "owner", "manager"}),
+            ("⚙ Settings", "#475569", "settings", {"admin", "developer", "owner", "manager"}),
         ]
         actions = [(label, color, lambda k=key: self._navigate(k))
                    for label, color, key, allowed in all_actions if role in allowed]

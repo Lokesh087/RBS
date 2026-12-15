@@ -171,25 +171,25 @@
   <div class="card">
     <div class="card-title">⚡ Quick Actions</div>
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
-      {% if current_user.role in ['developer', 'owner', 'manager', 'counter', 'waiter'] %}
+      {% if current_user.role in ['admin', 'developer', 'owner', 'manager', 'counter', 'waiter'] %}
       <a href="{{ url_for('orders.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
         <span style="font-size:20px;">➕</span>
         <span>New Order</span>
       </a>
       {% endif %}
-      {% if current_user.role in ['developer', 'owner', 'manager', 'waiter'] %}
+      {% if current_user.role in ['admin', 'developer', 'owner', 'manager', 'waiter'] %}
       <a href="{{ url_for('menu.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
         <span style="font-size:20px;">🍽</span>
         <span>View Menu</span>
       </a>
       {% endif %}
-      {% if current_user.role in ['developer', 'owner', 'manager', 'counter'] %}
+      {% if current_user.role in ['admin', 'developer', 'owner', 'manager', 'counter'] %}
       <a href="{{ url_for('billing_history.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
         <span style="font-size:20px;">🧾</span>
         <span>View Bills</span>
       </a>
       {% endif %}
-      {% if current_user.role in ['developer', 'owner', 'manager'] %}
+      {% if current_user.role in ['admin', 'developer', 'owner', 'manager'] %}
       <a href="{{ url_for('customers.index') }}" class="btn btn-secondary" style="padding:14px; flex-direction:column; gap:4px;">
         <span style="font-size:20px;">👥</span>
         <span>Add Customer</span>

@@ -3,6 +3,8 @@ import os
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image
+import hmac
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from gui.theme import *
 from database.db import get_connection
@@ -278,9 +280,21 @@ class LoginPage(ctk.CTkFrame):
         try:
             conn = get_connection()
             user = conn.execute(
-                "SELECT * FROM users WHERE username=? AND password=?",
-                (creds["username"], creds["password"]),
+                "SELECT * FROM users WHERE username=? AND is_active=1",
+                (creds["username"],),
             ).fetchone()
+            if user:
+                stored = user["password"]
+                valid = (
+                    check_password_hash(stored, creds["password"])
+                    if stored.startswith(("scrypt:", "pbkdf2:"))
+                    else hmac.compare_digest(stored, creds["password"])
+                )
+                if valid and not stored.startswith(("scrypt:", "pbkdf2:")):
+                    conn.execute("UPDATE users SET password=? WHERE id=?", (generate_password_hash(creds["password"]), user["id"]))
+                    conn.commit()
+                if not valid:
+                    user = None
             conn.close()
         except Exception as e:
             log_error("Login", "DB error during login", str(e))

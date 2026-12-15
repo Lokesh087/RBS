@@ -75,9 +75,17 @@ def _migrate_quality_schema(conn):
         if name not in existing:
             conn.execute(f"ALTER TABLE bug_tracker ADD COLUMN {name} {definition}")
     existing_users = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
-    for name in ("customer_id", "supplier_id"):
+    for name, definition in {
+        "customer_id": "INTEGER",
+        "supplier_id": "INTEGER",
+        "is_active": "INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))",
+        "session_version": "INTEGER NOT NULL DEFAULT 0",
+    }.items():
         if name not in existing_users:
-            conn.execute(f"ALTER TABLE users ADD COLUMN {name} INTEGER")
+            conn.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
+    # The original `admin` seed account used the developer role. Preserve its login
+    # while upgrading it to the distinct system-administrator role.
+    conn.execute("UPDATE users SET role='admin' WHERE username='admin' AND role='developer'")
     # The starter defects are examples for classroom/demo screens, not observed project defects.
     conn.execute("UPDATE bug_tracker SET is_sample=1 WHERE bug_id BETWEEN 'BUG001' AND 'BUG010'")
 
@@ -91,7 +99,7 @@ def _seed_defaults(conn):
     if cur.fetchone()[0] == 0:
         role_users = [
             # (username,    password,     role,        full_name)
-            ("admin",      "admin123",   "developer", "System Administrator"),
+            ("admin",      "admin123",   "admin",    "System Administrator"),
             ("developer",  "dev123",     "developer", "Dev Admin"),
             ("owner",      "owner123",   "owner",     "Restaurant Owner"),
             ("chef",       "chef123",    "chef",      "Head Chef"),

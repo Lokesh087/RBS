@@ -57,7 +57,7 @@
       <nav class="sidebar-nav">
 
         <!-- Dashboard — all roles except waiter see it -->
-        {% if role in ['developer','owner','manager','counter','chef','waiter'] %}
+        {% if role in ['admin','developer','owner','manager','counter','chef','waiter'] %}
         <a href="{{ url_for('dashboard.dashboard') }}"
            class="nav-link {% if request.endpoint == 'dashboard.dashboard' %}active{% endif %}">
           <span class="nav-icon">&#128202;</span>
@@ -125,7 +125,7 @@
         {% endif %}
 
         <!-- ── Manager / Owner / Developer full nav ───────────────────────── -->
-        {% if role in ['developer','owner','manager'] %}
+        {% if role in ['admin','developer','owner','manager'] %}
         <div class="nav-section-label">Operations</div>
         <a href="{{ url_for('menu.index') }}"
            class="nav-link {% if request.endpoint and request.endpoint.startswith('menu.') %}active{% endif %}">
@@ -159,6 +159,13 @@
         </a>
 
         <div class="nav-section-label">Admin</div>
+        {% if role == 'admin' %}
+        <a href="{{ url_for('user_accounts.index') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('user_accounts.') %}active{% endif %}">
+          <span class="nav-icon">&#128101;</span>
+          <span>Login Accounts</span>
+        </a>
+        {% endif %}
         <a href="{{ url_for('settings.index') }}"
            class="nav-link {% if request.endpoint and request.endpoint.startswith('settings.') %}active{% endif %}">
           <span class="nav-icon">&#9881;</span>
@@ -184,7 +191,7 @@
           <span class="nav-icon">&#128666;</span>
           <span>Supplier Quality</span>
         </a>
-        {% if role == 'developer' %}
+        {% if role in ['admin','developer'] %}
         <a href="{{ url_for('logs.index') }}"
            class="nav-link {% if request.endpoint and request.endpoint.startswith('logs.') %}active{% endif %}">
           <span class="nav-icon">&#9888;</span>

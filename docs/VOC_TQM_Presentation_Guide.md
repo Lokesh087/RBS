@@ -14,6 +14,7 @@ TQM also benefits from related stakeholder voices. Staff and suppliers are not t
 
 | Stakeholder | Why their voice matters | Portal or feature | TQM responsibility |
 |---|---|---|---|
+| System administrator | Maintains who can access each role and keeps accounts current | Admin-only Login Accounts screen in web and desktop | Provision named access, assign least privilege, reset passwords, disable leavers, and audit account changes |
 | Customer / guest | Experiences taste, temperature, accuracy, wait, service, and billing | Customer login; place and view own orders; submit order-linked feedback after billing | Describe needs and failures; optionally confirm service recovery |
 | Waiter / front of house | Sees request clarity, order hand-offs, service recovery, and guest requests | Role-restricted order creation and menu viewing | Capture requests correctly; identify hand-off failure modes |
 | Counter / cashier | Sees queues, payment friction, invoice correction, and price disputes | Order and billing workflow; bill history | Prevent and record billing defects; retain correction evidence |
@@ -40,7 +41,7 @@ The shared login window accepts an assigned username and password; it does not s
 | Owner | Management review, quality goals, settings, reports, backup/restore | Set direction, fund improvements, and review the quality system | No developer-only technical log access |
 | Developer | Technical support, defect analysis, error logs, administration | Reduce software-caused defects and protect data integrity | Full technical access; actions should remain auditable |
 
-Seed accounts are for a classroom/demo environment. The login page does not publish their credentials, and the database stores password hashes rather than clear-text passwords. Before public or production use, replace seed credentials with named accounts and add account recovery and controlled user provisioning.
+Seed accounts are for a classroom/demo environment. The login page does not publish their credentials, and the database stores password hashes rather than clear-text passwords. The `admin` login is migrated to a distinct `admin` role; it can create an individual login, assign a role, reset a temporary password, and disable access. Role/access/password changes revoke web sessions immediately and desktop sessions on their next access check. The system protects the last active administrator and prevents the signed-in administrator from disabling their own access. Before public or production use, replace seed credentials with named accounts and add account recovery and controlled user provisioning.
 
 ## 3. Suggested capture questions
 
@@ -202,8 +203,9 @@ Correcting one order is immediate containment. Changing a standard, training, va
 25. **KPI definitions and evidence rules:** Explain denominator, sampling, timestamp meaning, and response count before discussing any result or target.
 26. **FMEA example:** This is an illustrative failure-mode discussion, not a scored risk analysis. Replace it with a cross-functional severity/occurrence/detection assessment if formal prioritization is needed.
 27–28. **Defects fixed and billing integrity:** Explain each root cause and preventive control. The GST settings issue concerned application behavior, not a tax-law conclusion.
-29. **Test strategy and audit evidence:** State the dated 206-pass suite result. Clarify that automated tests do not prove real service improvement and that manual acceptance remains a rollout activity.
+29. **Test strategy and audit evidence:** State the dated 222-pass suite result. Clarify that automated tests do not prove real service improvement and that manual acceptance remains a rollout activity.
 30. **Project limitations and next evidence:** Close with the unmeasured process facts, privacy/security tasks, baseline, and pilot needed before performance claims are made.
+31. **System administrator and account lifecycle:** Explain that account admin is a separate role from developer and manager. Demonstrate account creation, role assignment, password reset, disable/reactivate, linked-record selection, and the safeguards that preserve at least one administrator.
 
 ## 9. Data quality and governance checklist
 
@@ -231,7 +233,7 @@ Correcting one order is immediate containment. Changing a standard, training, va
 
 The project has two user interfaces over a Python application: a Flask web interface in `app/` and a CustomTkinter desktop interface in `gui/`. Shared business logic lives in `modules/`; SQLite tables and initialization are in `database/`; TQM analysis and feedback logic live in `quality/` and `reports/`. The `frontend/` and `backend/` folders contain mirrored project copies and should be kept aligned when files are changed. Automated checks use pytest under `tests/` and `backend/tests/`.
 
-The main user workflows are login and role routing; menu and order handling; billing and invoice history; customer order/feedback; supplier feedback and internal review; inventory; defect/CAPA tracking; quality reports; and administration. The customer and supplier portals are scoped to their linked records. Operational records should provide the process evidence for quality review; charts must not imply that a software screen alone proves food quality or service performance.
+The main user workflows are login and role routing; admin account provisioning; menu and order handling; billing and invoice history; customer order/feedback; supplier feedback and internal review; inventory; defect/CAPA tracking; quality reports; and administration. The customer and supplier portals are scoped to their linked records. Operational records should provide the process evidence for quality review; charts must not imply that a software screen alone proves food quality or service performance.
 
 ## 12. Defects corrected and regression result
 
@@ -246,5 +248,13 @@ The latest audit found and corrected these code defects:
 - Supplier follow-up returned success when the target feedback record did not exist. The route now returns a not-found result.
 - Seeded passwords were stored and queried in plain text. Seed users now receive password hashes, and database initialization upgrades legacy plaintext credentials in place.
 
-Regression command: `python -m pytest -q`. On 15 December 2026, the complete root and mirrored-backend suite completed with **210 passed**. This confirms the tested code paths; it does not measure live customer outcomes or replace manual acceptance of each desktop/web role flow.
+Regression command: `python -m pytest -q`. On 15 December 2026, the complete root and mirrored-backend suite completed with **222 passed**. This confirms the tested code paths; it does not measure live customer outcomes or replace manual acceptance of each desktop/web role flow.
+
+## 13. System administrator account controls
+
+The system administrator is now distinct from the developer. The seeded `admin` account upgrades to the `admin` role during database initialization. It has application-wide operational/technical access plus the user-management capability. The developer retains technical support and logs but cannot provision or disable accounts. Managers can coordinate operational quality work but cannot open the account-management screen.
+
+The account screen supports creating logins across all nine roles, linking customer/supplier roles to the correct records, changing names and roles, disabling/reactivating access, and setting a temporary password. Passwords are stored as hashes and never rendered back to the page. Account-management POST requests require a session CSRF token. A role/status/password change increments the account session version; the web app checks account state on each protected request, and the desktop client polls for changes. At least one active administrator must remain, and an administrator cannot disable or demote their own access.
+
+For a real deployment, use one named account per person, communicate temporary passwords privately, and add a first-login password change, account recovery, stronger MFA, retention rules for audit logs, and a formal joiner/mover/leaver review. Never use a shared administrator login for routine counter, kitchen, or service work.
 

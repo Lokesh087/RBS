@@ -15,7 +15,7 @@
 </div>
 
 <!-- Add Item (chef / manager / owner / developer) -->
-{% if current_user and current_user.role in ['developer','owner','manager','chef'] %}
+{% if current_user and current_user.role in ['admin','developer','owner','manager','chef'] %}
 <div class="card" style="margin-bottom:24px;">
   <div class="card-header"><h3 class="card-title">➕ Add New Inventory Item</h3></div>
   <div class="card-body">
@@ -111,7 +111,7 @@
                   <button type="submit" class="btn btn-sm btn-success" title="Restock">📦 Add</button>
                 </form>
                 <!-- Delete (manager/owner/developer only) -->
-                {% if current_user and current_user.role in ['developer','owner','manager'] %}
+                {% if current_user and current_user.role in ['admin','developer','owner','manager'] %}
                 <form method="POST" action="{{ url_for('inventory.delete', item_id=item.id) }}"
                       onsubmit="return confirm('Delete {{ item.item_name }}?')">
                   <button type="submit" class="btn btn-sm btn-danger">🗑</button>

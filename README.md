@@ -470,6 +470,10 @@ feat: TQM quality modules (validator, exception handler, bug tracker, error logg
 feat: initial CRUD modules (menu, orders, billing, customers)
 ```
 
+## 📊 TQM Planning Workbook
+
+See [RBS_TQM_Stakeholder_FMEA_HOQ.xlsx](RBS_TQM_Stakeholder_FMEA_HOQ.xlsx) for the editable stakeholder register, module- and process-linked FMEA with formula-calculated initial and residual RPN fields, House of Quality, scoring rubric, and source notes. FMEA scores and House of Quality importance weights are proposed workshop inputs; they are not measured defect rates or survey results. Validate them with process owners and actual evidence before using them as approved targets.
+
 ---
 
 ## 🎓 Academic Information

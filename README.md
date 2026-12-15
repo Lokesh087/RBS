@@ -2,7 +2,7 @@
 
 > **BBAT104 TQM Project | Quality Goal: Q09 — Reduce Software Defects**
 
-A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, demonstrating how Total Quality Management (TQM) principles reduce software defects. Features 6 role-based login portals, kitchen inventory management, automated billing, and a complete TQM quality audit trail.
+A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, with TQM tools focused on software defect reduction, customer feedback, and continuous improvement. Features role-based portals, kitchen inventory management, billing, and a traceable defect corrective-action workflow.
 
 ---
 
@@ -11,7 +11,7 @@ A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, d
 1. [Project Overview](#-project-overview)
 2. [Architecture](#-architecture)
 3. [Folder Structure](#-folder-structure)
-4. [6 Role-Based Portals](#-6-role-based-portals)
+4. [8 Role-Based Portals](#-8-role-based-portals)
 5. [Q09 Quality Features](#-q09-quality-features)
 6. [System Flow Diagrams](#-system-flow-diagrams)
 7. [TQM Methodology](#-tqm-methodology)
@@ -30,7 +30,7 @@ A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, d
 | **Tech Stack** | Python 3.11 · Flask · SQLite3 · Jinja2 · Chart.js |
 | **TQM Tools** | FMEA · SIPOC · CTQ · Pareto · Fishbone · PDCA · SQC |
 | **Q09 Features** | Strict Validation · Exception Handling · Module Tests · Bug Tracker · Error Logs |
-| **Roles** | Developer · Owner · Manager · Chef · Counter · Waiter |
+| **Roles** | Developer · Owner · Manager · Chef · Counter · Waiter · Customer · Supplier |
 
 ---
 
@@ -74,7 +74,7 @@ flowchart TD
         end
 
         subgraph TESTS["tests/ — Q09 F3"]
-            TST["pytest suite\n22+ test cases"]
+            TST["pytest suite\nunit + route tests"]
         end
     end
 
@@ -150,11 +150,11 @@ RBS/                                    ← Project Root
 │   │   ├── exception_handler.py        ← Centralised error handling
 │   │   ├── bug_tracker.py              ← Bug CRUD
 │   │   └── error_logger.py             ← Persistent logging
-│   ├── tests/                          ← 22+ pytest test cases
+│   ├── tests/                          ← pytest unit and route coverage
 │   ├── reports/                        ← Pareto + Fishbone chart generators
 │   └── README.md                       ← Backend documentation
 │
-├── 📂 app/                             ← Flask app package (live/deployed)
+├── 📂 app/                             ← Flask web app (live routes and templates)
 │   ├── __init__.py                     ← Registered blueprints (points to frontend/)
 │   ├── config.py
 │   ├── routes/                         ← Active route handlers
@@ -165,7 +165,8 @@ RBS/                                    ← Project Root
 │   ├── FMEA.md                         ← Failure Mode & Effect Analysis
 │   ├── SIPOC.md                        ← Supplier-Input-Process-Output-Customer
 │   ├── CTQ.md                          ← Critical to Quality tree
-│   └── PDCA.md                         ← Plan-Do-Check-Act cycle
+│   ├── PDCA.md                         ← Plan-Do-Check-Act cycle
+│   └── VOC_TQM_Presentation_Guide.md   ← Presenter notes, CTQs, metrics, chart rules
 │
 ├── 📂 database/                        ← Shared DB layer (used by app/)
 │   ├── db.py
@@ -173,6 +174,7 @@ RBS/                                    ← Project Root
 │
 ├── 📂 quality/                         ← Shared quality layer (used by app/)
 ├── 📂 modules/                         ← Shared business logic (used by app/)
+├── 📂 gui/                             ← Python desktop app (CustomTkinter)
 ├── 📂 tests/                           ← Active test suite
 ├── 📂 reports/output/                  ← Generated TQM charts
 ├── 📂 logs/                            ← Runtime error logs
@@ -185,18 +187,20 @@ RBS/                                    ← Project Root
 
 ---
 
-## 🔐 6 Role-Based Portals
+## 🔐 8 Role-Based Portals
 
 ```mermaid
 flowchart LR
-    LOGIN["🔐 Login Page\n6 Role Quick-Cards"]
+    LOGIN["🔐 Web and desktop login\n8 stakeholder roles"]
 
-    LOGIN --> DEV["💻 Developer\ndev / dev123"]
-    LOGIN --> OWN["🏪 Owner\nowner / owner123"]
-    LOGIN --> CHF["👨‍🍳 Chef\nchef / chef123"]
-    LOGIN --> MGR["📋 Manager\nmanager / manager123"]
-    LOGIN --> CTR["🧾 Counter\ncounter / counter123"]
-    LOGIN --> WTR["🍽️ Waiter\nwaiter / waiter123"]
+    LOGIN --> DEV["💻 Developer"]
+    LOGIN --> OWN["🏪 Owner"]
+    LOGIN --> CHF["👨‍🍳 Chef"]
+    LOGIN --> MGR["📋 Manager"]
+    LOGIN --> CTR["🧾 Counter"]
+    LOGIN --> WTR["🍽️ Waiter"]
+    LOGIN --> CUS["👤 Customer"]
+    LOGIN --> SUP["🚚 Supplier"]
 
     DEV --> DEVP["All pages\n+ Error Logs\n+ Debug Tools"]
     OWN --> OWNP["All pages\n+ Reports\n+ Settings"]
@@ -204,6 +208,9 @@ flowchart LR
     MGR --> MGRP["Operations\nMenu · Orders · Billing\nCustomers · Inventory"]
     CTR --> CTRP["Billing Counter\nOrders + Invoices\nonly"]
     WTR --> WTRP["Table Service\nView Menu\n+ Take Orders"]
+    CUS --> CUSP["Own Orders\nBills + Order Feedback"]
+    SUP --> SUPP["Supplier Process Feedback\nOwn Responses + Status"]
+    MGR --> SQ["Supplier feedback review\nFollow-up owner + response"]
 
     style DEV fill:#3b82f6,color:#fff
     style OWN fill:#8b5cf6,color:#fff
@@ -211,6 +218,8 @@ flowchart LR
     style MGR fill:#f59e0b,color:#fff
     style CTR fill:#10b981,color:#fff
     style WTR fill:#06b6d4,color:#fff
+    style CUS fill:#14b8a6,color:#fff
+    style SUP fill:#db2777,color:#fff
 ```
 
 ---
@@ -223,7 +232,7 @@ flowchart TD
 
     F1["F1: Strict Validation\nquality/validator.py\nPoka-Yoke — reject bad input\nbefore it reaches the DB"]
     F2["F2: Exception Handling\nquality/exception_handler.py\ntry/except on every DB call\nFriendly user messages"]
-    F3["F3: Module Tests\ntests/*.py\n22+ pytest cases\nProves correctness"]
+    F3["F3: Automated Tests\ntests/*.py\nUnit + route coverage\nChecks expected behavior"]
     F4["F4: Bug Tracker\nquality/bug_tracker.py\nLog · Classify · Resolve\nBuilt into the UI"]
     F5["F5: Error Logs\nquality/error_logger.py\nPersistent DB + file log\nTimestamp + module + detail"]
 
@@ -249,7 +258,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    START(["👤 Customer Arrives"]) --> WT["Waiter logs in\nwaiter / waiter123"]
+    START(["👤 Customer Arrives"]) --> WT["Waiter signs in with assigned account"]
     WT --> NO["Creates New Order\nPOST /orders/create"]
     NO --> AI["Adds Items\nPOST /orders/<id>/add-item"]
     AI --> VAL{"Q09-F1\nValidation"}
@@ -257,7 +266,7 @@ flowchart TD
     VAL -->|Valid| SAVE["Item saved to\norder_items table"]
     SAVE --> MORE{"More\nItems?"}
     MORE -->|Yes| AI
-    MORE -->|No| CTR["Counter logs in\ncounter / counter123"]
+    MORE -->|No| CTR["Counter signs in with assigned account"]
     CTR --> BILL["Go to Billing\n/billing/<order_id>"]
     BILL --> EMP{"Empty\nOrder?"}
     EMP -->|"Yes (BUG005 guard)"| ERR2["❌ Cannot bill\nempty order"]
@@ -348,7 +357,7 @@ Customer Need: Accurate & Fast Billing
 │   └── Q09: GST validation + module tests
 │
 ├── CTQ 2: No invalid data in DB
-│   ├── Metric: 100% validated inputs
+│   ├── Metric: invalid data entries reaching storage (baseline required)
 │   └── Q09: Strict validator + DB constraints
 │
 ├── CTQ 3: System must not crash
@@ -356,8 +365,8 @@ Customer Need: Accurate & Fast Billing
 │   └── Q09: Exception handling + error logs
 │
 └── CTQ 4: Defects tracked & resolved
-    ├── Metric: Bug resolution time < 24h
-    └── Q09: Bug tracker + Pareto + PDCA
+    ├── Metric: dated resolution time and repeat-defect rate
+    └── Q09: defect register + verified corrective actions + PDCA
 ```
 
 ### PDCA Cycle
@@ -385,7 +394,11 @@ flowchart LR
 | `bills` | Finalised invoices | order_id, subtotal, gst_amount, total |
 | `kitchen_inventory` | Raw material stock | item_name, unit, quantity, min_threshold |
 | `bug_tracker` | Defect registry | bug_id, module, severity, status |
+| `bug_status_history` | Status and corrective-action audit trail | bug_id, changed_by, changed_at, note |
+| `customer_feedback` | One post-bill customer response per order | ratings, issue category, comment, submitted_at |
 | `error_logs` | Runtime error log | level, module, message, timestamp |
+
+Demo defects are labeled as sample data and excluded from quality metrics. Dashboard results show observed sample sizes; targets in CTQ are not treated as achieved until measurements are recorded.
 
 ---
 
@@ -415,16 +428,9 @@ python run.py
 # http://127.0.0.1:5000
 ```
 
-### Login Credentials
+### Login Access
 
-| Role | Username | Password | Access Level |
-|------|----------|----------|-------------|
-| 💻 Developer | `developer` | `dev123` | Full system + debug tools |
-| 🏪 Owner | `owner` | `owner123` | All pages + reports |
-| 👨‍🍳 Chef | `chef` | `chef123` | Kitchen inventory |
-| 📋 Manager | `manager` | `manager123` | Operations + admin |
-| 🧾 Counter | `counter` | `counter123` | Orders + billing |
-| 🍽️ Waiter | `waiter` | `waiter123` | Menu view + orders |
+Accounts are provisioned for the local demonstration database. Ask the system administrator for an account; credentials are not displayed in the login UI or documentation.
 
 ### Running Tests
 
@@ -438,7 +444,7 @@ pytest tests/ -v
 
 | Page | Description |
 |------|-------------|
-| Login | 6 role quick-login cards on the right, role credentials on the hero |
+| Login | Shared credential form; assigned role selects the portal after sign-in |
 | Dashboard | Sales charts, top items, recent orders |
 | Menu | Card grid with CRUD modals |
 | Orders | Split-panel: order list + item builder |

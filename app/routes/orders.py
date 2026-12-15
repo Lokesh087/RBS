@@ -1,15 +1,16 @@
 # app/routes/orders.py – Order Management Routes
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
-from app import login_required
+from app import login_required, roles_required
 from modules.orders import (
     create_order, add_order_item, remove_order_item,
-    get_order_items, get_all_orders, delete_order,
+    get_order_items, get_all_orders, delete_order, decrement_order_item,
+    clear_order_items,
 )
 from modules.menu import get_all_menu_items
 from modules.customers import get_all_customers
-from database.db import get_connection
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/orders")
+ORDER_ROLES = ("developer", "owner", "manager", "counter", "waiter")
 
 DISH_ASSETS = {
     "paneer": "paneer_butter_masala.png",
@@ -38,6 +39,7 @@ def get_dish_image_name(name):
 @orders_bp.route("")
 @orders_bp.route("/<int:order_id>")
 @login_required
+@roles_required(*ORDER_ROLES)
 def index(order_id=None):
     all_orders = get_all_orders()
     menu_items = get_all_menu_items(available_only=True)
@@ -88,6 +90,7 @@ def index(order_id=None):
 
 @orders_bp.route("/create", methods=["POST"])
 @login_required
+@roles_required(*ORDER_ROLES)
 def create():
     cust_id = request.form.get("customer_id")
     cust_id = int(cust_id) if cust_id and cust_id.isdigit() else None
@@ -103,21 +106,15 @@ def create():
 
 @orders_bp.route("/<int:order_id>/add-item", methods=["POST"])
 @login_required
+@roles_required(*ORDER_ROLES)
 def add_item(order_id):
     menu_item_id = request.form.get("menu_item_id")
     quantity = request.form.get("quantity", 1)
-    unit_price = request.form.get("unit_price")
-
-    if not unit_price:
-        # lookup price
-        conn = get_connection()
-        row = conn.execute("SELECT price FROM menu_items WHERE id=?", (menu_item_id,)).fetchone()
-        conn.close()
-        unit_price = row[0] if row else 0.0
+    if not menu_item_id or not str(menu_item_id).isdigit():
+        ok, msg = False, "❌ Please select a valid menu item."
     else:
-        unit_price = float(unit_price)
-
-    ok, msg = add_order_item(order_id, int(menu_item_id), quantity, unit_price)
+        # The business layer reads the authoritative menu price from SQLite.
+        ok, msg = add_order_item(order_id, int(menu_item_id), quantity)
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         items = get_order_items(order_id)
@@ -139,8 +136,9 @@ def add_item(order_id):
 
 @orders_bp.route("/<int:order_id>/remove-item/<int:item_id>", methods=["POST"])
 @login_required
+@roles_required(*ORDER_ROLES)
 def remove_item(order_id, item_id):
-    ok, msg = remove_order_item(item_id)
+    ok, msg = remove_order_item(item_id, order_id=order_id)
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         items = get_order_items(order_id)
         subtotal = sum(i["line_total"] for i in items)
@@ -158,45 +156,39 @@ def remove_item(order_id, item_id):
 
 @orders_bp.route("/<int:order_id>/decrement-item/<int:item_id>", methods=["POST"])
 @login_required
+@roles_required(*ORDER_ROLES)
 def decrement_item(order_id, item_id):
-    conn = get_connection()
-    row = conn.execute("SELECT quantity FROM order_items WHERE id=?", (item_id,)).fetchone()
-    if row:
-        qty = row["quantity"]
-        if qty > 1:
-            conn.execute("UPDATE order_items SET quantity = quantity - 1 WHERE id=?", (item_id,))
-            conn.commit()
-            conn.close()
-        else:
-            conn.close()
-            remove_order_item(item_id)
+    ok, msg = decrement_order_item(order_id, item_id)
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         items = get_order_items(order_id)
         subtotal = sum(i["line_total"] for i in items)
         tax = round(subtotal * 0.05, 2)
         return jsonify({
-            "success": True,
+            "success": ok,
+            "message": msg,
             "items": items,
             "subtotal": subtotal,
             "tax": tax,
             "total": round(subtotal + tax, 2),
         })
+    if not ok:
+        flash(msg, "danger")
     return redirect(url_for("orders.index", order_id=order_id))
 
 
 @orders_bp.route("/<int:order_id>/clear", methods=["POST"])
 @login_required
+@roles_required(*ORDER_ROLES)
 def clear(order_id):
-    items = get_order_items(order_id)
-    for i in items:
-        remove_order_item(i["id"])
-    flash(f"Order #{order_id} items cleared.", "info")
+    ok, msg = clear_order_items(order_id)
+    flash(msg if ok else f"Unable to clear Order #{order_id}: {msg}", "info" if ok else "danger")
     return redirect(url_for("orders.index", order_id=order_id))
 
 
 @orders_bp.route("/<int:order_id>/delete", methods=["POST"])
 @login_required
+@roles_required(*ORDER_ROLES)
 def delete(order_id):
     ok, msg = delete_order(order_id)
     if ok:

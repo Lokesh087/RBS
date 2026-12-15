@@ -62,6 +62,7 @@ NAV_ITEMS = [
     ("Dashboard",          "📊", "dashboard"),
     ("Menu Management",    "🍽", "menu"),
     ("Order Management",   "📋", "orders"),
+    ("Kitchen Inventory",  "🥬", "inventory"),
     ("Billing",            "🧾", "billing"),
     ("Billing History",    "🕒", "billing_history"),
     ("Customer Management","👥", "customers"),

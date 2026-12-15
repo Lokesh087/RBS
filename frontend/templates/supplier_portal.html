@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Supplier Voice Portal{% endblock %}
+{% block content %}
+<div class="breadcrumbs">Supplier &rsaquo; <span style="color:var(--primary);font-weight:600;">Voice and partnership feedback</span></div>
+<div class="page-header">
+  <div class="page-title"><h2>{{ supplier.supplier_name }}</h2><p>Share feedback about ordering, delivery coordination, receiving, or payment communication. The manager reviews themes and follows up.</p></div>
+</div>
+<div class="grid-2col">
+  <div class="card">
+    <div class="card-title"><span>Share supplier feedback</span><span class="badge badge-primary">Voice of Supplier</span></div>
+    <form method="post">
+      <div class="form-group"><label class="form-label" for="feedback_topic">Topic</label>
+        <select class="form-select" id="feedback_topic" name="feedback_topic" required>
+          <option value="">Choose a topic</option>{% for topic in topics %}<option value="{{ topic }}">{{ topic }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label" for="partnership_rating">How well does the restaurant process work for your team? (1–5)</label>
+        <select class="form-select" id="partnership_rating" name="partnership_rating" required>
+          <option value="">Choose a rating</option>{% for rating in range(1,6) %}<option value="{{ rating }}">{{ rating }} · {{ 'Needs improvement' if rating <= 2 else 'Good' if rating == 3 else 'Excellent' if rating == 5 else 'Very good' }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label" for="comment">What should we improve?</label>
+        <textarea class="form-control" id="comment" name="comment" rows="4" maxlength="1000" required placeholder="Share a specific example or suggestion"></textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">Send feedback</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-title">How we use your feedback</div>
+    <p>Managers review these comments with restaurant staff, group recurring topics, and record actions in the quality improvement cycle. Use the report list below to see when feedback was received and its current follow-up status.</p>
+    <p style="font-size:13px;color:var(--text-secondary);">Feedback is linked to your supplier account. The project team should agree on a review and response time before using this portal in live procurement.</p>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title"><span>Your feedback history</span><span class="badge badge-info">{{ reports|length }} recent record(s)</span></div>
+  {% if reports %}<div class="table-responsive"><table class="data-table"><thead><tr><th>Date</th><th>Topic</th><th>Rating</th><th>Comment</th><th>Follow-up</th></tr></thead><tbody>
+    {% for report in reports %}<tr><td>{{ report.submitted_at }}</td><td>{{ report.feedback_topic }}</td><td>{{ report.partnership_rating }} / 5</td><td>{{ report.comment }}{% if report.response_note %}<br><strong>Restaurant response:</strong> {{ report.response_note }}{% endif %}</td><td>{{ report.status }}{% if report.action_owner %}<br><small>Owner: {{ report.action_owner }}</small>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p>No supplier feedback has been recorded yet.</p>{% endif %}
+</div>
+{% endblock %}

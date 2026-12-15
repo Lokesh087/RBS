@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Customer Voice Portal{% endblock %}
+{% block content %}
+<div class="breadcrumbs">Customer &rsaquo; <span style="color:var(--primary);font-weight:600;">My orders and feedback</span></div>
+<div class="page-header">
+  <div class="page-title"><h2>Welcome, {{ current_user.username|title }}</h2><p>Place an order, check its progress, and tell us how the visit went after billing.</p></div>
+</div>
+
+<div class="card">
+  <div class="card-title"><span>Place an order</span><span class="badge badge-primary">Customer voice starts with the requested order</span></div>
+  {% if menu %}
+  <form method="post" id="customerOrderForm" action="{{ url_for('customer_portal.index') }}">
+    <div id="customerOrderLines">
+      <div class="form-row customer-order-line" style="align-items:end;">
+        <div class="form-group" style="flex:3;">
+          <label class="form-label">Menu item</label>
+          <select class="form-select" name="menu_item_id" required>
+            <option value="">Choose an available item</option>
+            {% for item in menu %}<option value="{{ item.id }}">{{ item.name }} · ₹{{ "%.2f"|format(item.price) }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="max-width:140px;">
+          <label class="form-label">Quantity</label>
+          <input class="form-control" type="number" name="quantity" min="1" max="99" value="1" required>
+        </div>
+        <button class="btn btn-secondary remove-order-line" type="button" aria-label="Remove this order item" style="margin-bottom:16px;">Remove</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-secondary" type="button" id="addOrderLine">Add another item</button>
+      <button class="btn btn-primary" type="submit">Send order to restaurant</button>
+    </div>
+  </form>
+  {% else %}<p>There are no available menu items right now. Please check again later.</p>{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-title"><span>My orders</span><span class="badge badge-info">Your account only</span></div>
+  {% if orders %}
+  <div style="display:grid;gap:12px;">
+    {% for order in orders %}
+    <article style="border:1px solid var(--border);border-radius:10px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+        <strong>Order #{{ order.id }}</strong>
+        <span class="badge {% if order.status == 'closed' %}badge-success{% else %}badge-warning{% endif %}">{{ order.status|title }}</span>
+      </div>
+      <p style="font-size:12px;color:var(--text-secondary);margin:6px 0;">Placed {{ order.created_at }}</p>
+      <ul style="margin:6px 0;padding-left:20px;">{% for item in order['items'] %}<li>{{ item.quantity }} × {{ item.name }}</li>{% endfor %}</ul>
+      {% if order.total is not none %}
+        <strong>Bill total: ₹{{ "%.2f"|format(order.total) }}</strong>
+        {% if order.feedback_id %}<span class="badge badge-success" style="margin-left:8px;">Feedback received</span>
+        {% else %}<a class="btn btn-secondary btn-sm" style="margin-left:8px;" href="{{ url_for('feedback.order_feedback', order_id=order.id) }}">Rate this visit</a>{% endif %}
+      {% else %}<p style="font-size:13px;color:var(--text-secondary);">The restaurant team will update this order and prepare your bill.</p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}<p>No orders are linked to this customer account yet. New orders you place here will appear in this list.</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const orderLines = document.getElementById('customerOrderLines');
+  document.getElementById('addOrderLine')?.addEventListener('click', () => {
+    if (orderLines.children.length >= 20) return;
+    const row = orderLines.firstElementChild.cloneNode(true);
+    row.querySelector('select').selectedIndex = 0;
+    row.querySelector('input').value = 1;
+    orderLines.appendChild(row);
+  });
+  orderLines?.addEventListener('click', event => {
+    if (event.target.closest('.remove-order-line') && orderLines.children.length > 1) {
+      event.target.closest('.customer-order-line').remove();
+    }
+  });
+  document.getElementById('customerOrderForm')?.addEventListener('submit', event => {
+    if ([...orderLines.querySelectorAll('select')].some(select => !select.value)) {
+      event.preventDefault();
+      alert('Choose a menu item for each order line.');
+    }
+  });
+</script>
+{% endblock %}

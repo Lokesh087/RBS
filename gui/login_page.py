@@ -179,7 +179,6 @@ class LoginPage(ctk.CTkFrame):
             fg_color="transparent", border_width=0, text_color=TEXT_PRI
         )
         self.username_entry.pack(side="left", fill="both", expand=True, padx=(0, 8))
-        self.username_entry.insert(0, "admin")
 
         # Password Field
         field_box2 = ctk.CTkFrame(card, fg_color="transparent")
@@ -197,7 +196,6 @@ class LoginPage(ctk.CTkFrame):
             fg_color="transparent", border_width=0, show="•", text_color=TEXT_PRI
         )
         self.password_entry.pack(side="left", fill="both", expand=True)
-        self.password_entry.insert(0, "admin123")
 
         # Toggle visibility button
         self.eye_btn = ctk.CTkButton(
@@ -238,6 +236,9 @@ class LoginPage(ctk.CTkFrame):
         )
         login_btn.pack(fill="x", padx=40, pady=(4, 16))
 
+        ctk.CTkLabel(card, text="Use the account credentials assigned to you. Your role determines which portal features are available.",
+                     font=FONT_TINY, text_color=TEXT_SEC, wraplength=330, justify="center").pack(padx=40, pady=(0, 14))
+
         # Card Footer Divider & Tagline
         ctk.CTkFrame(card, height=1, fg_color=BORDER).pack(fill="x", padx=40, pady=(8, 12))
         ctk.CTkLabel(
@@ -258,7 +259,7 @@ class LoginPage(ctk.CTkFrame):
 
     def _forgot_password(self):
         self.error_label.configure(
-            text="💡 Default Admin login: admin / admin123\nContact system administrator for password reset.",
+            text="Contact your system administrator to reset or provision your account.",
             text_color=INFO
         )
 

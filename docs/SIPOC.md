@@ -1,55 +1,32 @@
-# SIPOC — Process Analysis
-# Restaurant Billing System | TQM Project Q09
+# SIPOC — Restaurant Order, Billing, and Improvement Processes
+# Restaurant Billing System | TQM Goal Q09
 
-## Purpose
-Map the **end-to-end process** from supplier inputs to customer outputs to understand quality boundaries.
+SIPOC defines the process boundary and its customers. The system's quality scope includes the restaurant guest and staff who use the order and billing workflows, plus the software defect-improvement loop.
 
----
+## Guest order and billing process
 
-## SIPOC Table
+| Supplier | Input | Process | Output | Customer |
+|---|---|---|---|---|
+| Guest | Order and optional contact details | Waiter records order; system validates menu item and quantity | Saved order | Guest, waiter, counter staff |
+| Menu manager | Menu items, prices, availability | System displays available items and stores order-time prices | Menu and priced order lines | Guest, waiter, billing staff |
+| Counter staff / billing rules | Completed order, applicable tax settings | System calculates, saves, and prints bill | Itemized invoice | Guest, owner, accounting staff |
+| Guest | Experience of food, order, billing, and service | Guest may submit one post-bill feedback response | Ratings, issue category, optional comment | Restaurant manager and improvement team |
+| Chef / stock process | Ingredient receipt and usage quantities | Staff records stock and monitors minimum level | Current stock and low-stock signal | Kitchen and restaurant manager |
 
-| **SUPPLIER** | **INPUT** | **PROCESS** | **OUTPUT** | **CUSTOMER** |
-|:---:|:---:|:---:|:---:|:---:|
-| Kitchen Staff | Raw ingredient list | Chef updates kitchen inventory | Real-time stock levels | Kitchen Manager |
-| Waiter | Table order (items + qty) | System validates & creates order | Saved order record | Counter Staff |
-| Menu DB | Available food items | Display filtered menu | Menu listing | Waiter / Counter |
-| Counter Staff | Order ID | Calculate bill + GST | Invoice (PDF/print) | Customer |
-| Developer | Bug report | Bug tracked, root-caused, fixed | Bug resolved + test added | All system users |
-| System | All user inputs | Input validation (Poka-Yoke) | Valid data / error message | Database |
-| Flask Routes | HTTP requests | Route processing + RBAC check | HTML response | Browser |
-| error_logger | Runtime exceptions | Log to DB + file | Error record | Developer / Admin |
+## Software quality-improvement process
 
----
+| Supplier | Input | Process | Output | Customer |
+|---|---|---|---|---|
+| Guest or staff member | Defect report, impact, reproduction details | Register defect, assign owner, investigate cause | Traceable defect and owner | Restaurant users and development team |
+| Development team | Root cause and evidence | Correct defect, prevent recurrence, verify fix | Corrective-action record and release evidence | Restaurant users |
+| Quality reviewer | Defect, feedback, and error trends | Pareto review, FMEA update, and PDCA review | Prioritized improvement action | Guests, staff, and project owner |
 
-## Process Steps Detail
+## Quality checks at process boundaries
 
-```
-SUPPLIER        INPUT              PROCESS                   OUTPUT           CUSTOMER
-─────────       ─────────────      ────────────────────      ───────────      ────────────
-Waiter    →   [Order details]  → 1. Create order             Order #ID   →   Counter Staff
-                               → 2. Add items (validated)
-                               → 3. Set quantities
-
-Counter   →   [Order #ID]      → 4. Open billing page        Calculated  →   Customer
-                               → 5. Auto-calculate GST        Invoice
-                               → 6. Generate & save bill
-
-Chef      →   [Usage qty]      → 7. Mark items used          Updated     →   Manager
-                               → 8. Check vs threshold        stock level
-
-Developer →   [Bug report]     → 9. Log in bug tracker       Fixed code  →   All users
-                               → 10. PDCA: fix + test        + test proof
-                               → 11. Close bug
-```
-
----
-
-## Quality Boundaries (CTQ from SIPOC)
-
-| Step | Quality Requirement | Measurement | Q09 Control |
-|------|--------------------|-----------|----|
-| 2 | Items must be valid | qty > 0, item exists | F1 validator |
-| 5 | GST must be exact 5% | ± ₹0 tolerance | F3 test |
-| 6 | Bill must not be empty | items count > 0 | F1+F2 guard |
-| 8 | Stock must not go negative | qty ≥ 0 always | F1 validator |
-| 11 | All bugs must be logged | Bug count tracked | F4 tracker |
+| Process step | Requirement | Measure | Control / evidence |
+|---|---|---|---|
+| Order entry | Selected item exists and quantity is positive | Invalid order lines reaching storage | Application validation and database constraints |
+| Bill generation | Bill matches order lines and configured tax | Audited bill error rate | Billing calculation and calculation tests; operational audit still needs a baseline |
+| Guest feedback | One valid response per completed bill | Response count and response rate against billed orders | `customer_feedback` record with rating checks and unique order reference |
+| Defect closure | Root cause, correction, prevention, and verification recorded | Complete corrective-action coverage | Closure guard and status history |
+| Improvement review | Actions are based on observed data | Trend by defined period and denominator | Exclude seeded examples from project defect analytics |

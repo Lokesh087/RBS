@@ -9,6 +9,7 @@ from modules.orders import (
     create_order, add_order_item, remove_order_item,
     get_order_items, get_all_orders, delete_order
 )
+from modules.billing import save_bill
 # DB isolation handled by tests/conftest.py
 
 
@@ -64,9 +65,10 @@ class TestGetOrderItems:
 
     def test_items_have_line_total(self):
         _, order_id = create_order()
-        add_order_item(order_id, 1, 3, 100.0)
+        add_order_item(order_id, 1, 3, 0.01)  # Client-submitted price must be ignored.
         items = get_order_items(order_id)
-        assert items[0]["line_total"] == 300.0
+        assert items[0]["unit_price"] == 180.0
+        assert items[0]["line_total"] == 540.0
 
     def test_multiple_items(self):
         _, order_id = create_order()
@@ -95,3 +97,13 @@ class TestDeleteOrder:
         assert ok
         items = get_order_items(order_id)
         assert items == []
+
+    def test_billed_order_and_items_are_immutable(self):
+        _, order_id = create_order()
+        assert add_order_item(order_id, 1, 2, 0.01)[0]
+        assert save_bill(order_id)[0]
+        item = get_order_items(order_id)[0]
+        assert not add_order_item(order_id, 1, 1, 999.0)[0]
+        assert not remove_order_item(item["id"], order_id=order_id)[0]
+        assert not delete_order(order_id)[0]
+        assert get_order_items(order_id)[0]["quantity"] == 2

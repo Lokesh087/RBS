@@ -15,8 +15,9 @@ from quality.error_logger import log_error
 
 
 class DashboardPage(ctk.CTkFrame):
-    def __init__(self, master):
+    def __init__(self, master, user=None):
         super().__init__(master, fg_color=BG_PAGE)
+        self.user = user or {}
         self._fig1 = None
         self._fig2 = None
         self._build()
@@ -36,7 +37,7 @@ class DashboardPage(ctk.CTkFrame):
         ctk.CTkLabel(left_h, text="📊  Dashboard", font=FONT_TITLE, text_color=TEXT_PRI).pack(anchor="w")
         ctk.CTkLabel(
             left_h,
-            text="Welcome back, Admin! Here's what's happening at Spice Garden today.",
+            text=f"Welcome back, {self.user.get('username', 'team member').title()}. Here is today's recorded activity.",
             font=FONT_BODY, text_color=TEXT_SEC
         ).pack(anchor="w", pady=(2, 0))
 
@@ -77,13 +78,13 @@ class DashboardPage(ctk.CTkFrame):
 
         StatCard(
             metrics_frame, title="Today's Sales", value=f"₹ {data['today_sales']:,.2f}",
-            icon="💰", trend_text="↗ +12% vs yesterday", trend_color=SUCCESS,
+            icon="💰", trend_text="Recorded bills for today", trend_color=TEXT_SEC,
             accent_color=PRIMARY, icon_bg=PRIMARY_LIGHT
         ).grid(row=0, column=0, padx=(0, 8), sticky="ew")
 
         StatCard(
             metrics_frame, title="Bills Generated", value=str(data["bills_count"]),
-            icon="🧾", trend_text="↗ +7% vs yesterday", trend_color=SUCCESS,
+            icon="🧾", trend_text="All recorded invoices", trend_color=TEXT_SEC,
             accent_color="#EF4444", icon_bg="#FEE2E2"
         ).grid(row=0, column=1, padx=4, sticky="ew")
 
@@ -95,7 +96,7 @@ class DashboardPage(ctk.CTkFrame):
 
         StatCard(
             metrics_frame, title="Total Customers", value=str(data["customers_count"]),
-            icon="👥", trend_text="↗ +5% this month", trend_color=SUCCESS,
+            icon="👥", trend_text="Customer records", trend_color=TEXT_SEC,
             accent_color=WARNING, icon_bg=WARNING_BG
         ).grid(row=0, column=3, padx=(8, 0), sticky="ew")
 
@@ -109,7 +110,7 @@ class DashboardPage(ctk.CTkFrame):
         self._build_sales_chart_card(charts_frame, data["days"], data["day_sales"], data["day_bills"])
 
         # Chart 2: Order Distribution Donut
-        self._build_order_distribution_card(charts_frame, data["dine_in_cnt"], data["takeaway_cnt"], data["delivery_cnt"])
+        self._build_order_distribution_card(charts_frame, data["open_orders_count"], data["closed_orders_count"])
 
         # ── Tables Row ──
         tables_frame = ctk.CTkFrame(self.scroll, fg_color="transparent")
@@ -142,9 +143,8 @@ class DashboardPage(ctk.CTkFrame):
             "days": [],
             "day_sales": [],
             "day_bills": [],
-            "dine_in_cnt": 16,
-            "takeaway_cnt": 8,
-            "delivery_cnt": 4,
+            "open_orders_count": 0,
+            "closed_orders_count": 0,
             "top_items": [],
             "recent_orders": [],
         }
@@ -155,17 +155,16 @@ class DashboardPage(ctk.CTkFrame):
             # Today sales
             row = conn.execute("SELECT COALESCE(SUM(total), 0) FROM bills WHERE DATE(created_at) = DATE('now')").fetchone()
             today_val = row[0] if row else 0.0
-            # If 0 (e.g. fresh DB), fallback to total bills sum so dashboard shows live figures
-            if today_val == 0:
-                row_tot = conn.execute("SELECT COALESCE(SUM(total), 0) FROM bills").fetchone()
-                today_val = row_tot[0] if row_tot else 0.0
             res["today_sales"] = today_val
 
             # Counts
             res["bills_count"] = conn.execute("SELECT COUNT(*) FROM bills").fetchone()[0]
             res["menu_count"] = conn.execute("SELECT COUNT(*) FROM menu_items").fetchone()[0]
             res["customers_count"] = conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
-            res["open_bugs_count"] = conn.execute("SELECT COUNT(*) FROM bug_tracker WHERE status = 'Open'").fetchone()[0]
+            res["open_bugs_count"] = conn.execute("SELECT COUNT(*) FROM bug_tracker WHERE status = 'Open' AND is_sample=0").fetchone()[0]
+            statuses = conn.execute("SELECT SUM(CASE WHEN status='open' THEN 1 ELSE 0 END), SUM(CASE WHEN status='closed' THEN 1 ELSE 0 END) FROM orders").fetchone()
+            res["open_orders_count"] = statuses[0] or 0
+            res["closed_orders_count"] = statuses[1] or 0
 
             # Last 7 days labels
             days = []
@@ -181,10 +180,6 @@ class DashboardPage(ctk.CTkFrame):
                 s_row = conn.execute("SELECT COALESCE(SUM(total), 0), COUNT(*) FROM bills WHERE DATE(created_at) = ?", (iso_d,)).fetchone()
                 val = s_row[0] if s_row else 0
                 cnt = s_row[1] if s_row else 0
-                # Fallback to visually pleasant baseline if empty so chart matches screenshot
-                if val == 0:
-                    val = 4000 + (i * 900) % 6500
-                    cnt = 5 + (i * 3) % 15
                 day_sales.append(val)
                 day_bills.append(cnt)
 
@@ -195,12 +190,13 @@ class DashboardPage(ctk.CTkFrame):
             # Top 5 items
             item_rows = conn.execute("""
                 SELECT m.name, m.category,
-                       COALESCE(SUM(oi.quantity), 1) as orders_cnt,
-                       COALESCE(SUM(oi.quantity * oi.unit_price), m.price) as rev
+                       SUM(oi.quantity) as orders_cnt,
+                       ROUND(SUM(oi.quantity * oi.unit_price), 2) as rev
                 FROM menu_items m
-                LEFT JOIN order_items oi ON oi.menu_item_id = m.id
+                JOIN order_items oi ON oi.menu_item_id = m.id
+                JOIN bills b ON b.order_id=oi.order_id
                 GROUP BY m.id
-                ORDER BY rev DESC
+                ORDER BY orders_cnt DESC, rev DESC
                 LIMIT 5
             """).fetchall()
             res["top_items"] = [dict(r) for r in item_rows]
@@ -231,7 +227,7 @@ class DashboardPage(ctk.CTkFrame):
 
         c_header = ctk.CTkFrame(card, fg_color="transparent")
         c_header.pack(fill="x", padx=16, pady=(16, 4))
-        ctk.CTkLabel(c_header, text="📈  Sales Overview (Last 7 Days)", font=FONT_H2, text_color=TEXT_PRI).pack(side="left")
+        ctk.CTkLabel(c_header, text="📈  Recorded Sales (Last 7 Days)", font=FONT_H2, text_color=TEXT_PRI).pack(side="left")
 
         # Matplotlib Dual-Axis (Bar for Sales, Line for Bills)
         fig, ax1 = plt.subplots(figsize=(6.2, 2.7), dpi=100)
@@ -264,35 +260,34 @@ class DashboardPage(ctk.CTkFrame):
         self._fig1 = fig
 
     # ── Chart 2: Order Type Donut ──────────────────────────────────────────────
-    def _build_order_distribution_card(self, parent, dine_in, takeaway, delivery):
+    def _build_order_distribution_card(self, parent, open_orders, closed_orders):
         card = Card(parent)
         card.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
 
         c_header = ctk.CTkFrame(card, fg_color="transparent")
         c_header.pack(fill="x", padx=16, pady=(16, 4))
-        ctk.CTkLabel(c_header, text="🍩  Order Type Distribution", font=FONT_H2, text_color=TEXT_PRI).pack(side="left")
+        ctk.CTkLabel(c_header, text="🍩  Open / Closed Orders", font=FONT_H2, text_color=TEXT_PRI).pack(side="left")
 
         fig, ax = plt.subplots(figsize=(3.8, 2.7), dpi=100)
         fig.patch.set_facecolor("#FFFFFF")
         ax.set_facecolor("#FFFFFF")
 
-        values = [dine_in, takeaway, delivery]
-        labels = ["Dine-in", "Takeaway", "Home Delivery"]
-        colors = ["#10B981", "#F59E0B", "#3B82F6"]
-
-        wedges, _, autotexts = ax.pie(
-            values, autopct="%1.0f%%", startangle=140, colors=colors,
-            pctdistance=0.75, wedgeprops=dict(width=0.4, edgecolor="#FFFFFF", linewidth=2)
-        )
-        for at in autotexts:
-            at.set_fontsize(8)
-            at.set_color("white")
-            at.set_weight("bold")
-
-        total_orders = sum(values)
-        ax.text(0, 0, f"{total_orders}\nOrders", ha="center", va="center", fontsize=10, weight="bold", color="#17211D")
-
-        ax.legend(labels, loc="lower center", bbox_to_anchor=(0.5, -0.15), ncol=3, frameon=False, fontsize=8)
+        values = [open_orders, closed_orders]
+        labels = ["Open", "Closed"]
+        colors = ["#F59E0B", "#10B981"]
+        if sum(values):
+            _, _, autotexts = ax.pie(
+                values, autopct="%1.0f%%", startangle=140, colors=colors,
+                pctdistance=0.75, wedgeprops=dict(width=0.4, edgecolor="#FFFFFF", linewidth=2)
+            )
+            for at in autotexts:
+                at.set_fontsize(8)
+                at.set_color("white")
+                at.set_weight("bold")
+            ax.text(0, 0, f"{sum(values)}\nOrders", ha="center", va="center", fontsize=10, weight="bold", color="#17211D")
+            ax.legend(labels, loc="lower center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False, fontsize=8)
+        else:
+            ax.text(0, 0, "No order data\nrecorded", ha="center", va="center", fontsize=10, color="#64716A")
         fig.tight_layout()
 
         canvas = FigureCanvasTkAgg(fig, master=card)
@@ -307,7 +302,7 @@ class DashboardPage(ctk.CTkFrame):
 
         th = ctk.CTkFrame(card, fg_color="transparent")
         th.pack(fill="x", padx=16, pady=(16, 8))
-        ctk.CTkLabel(th, text="🔥  Top 5 Menu Items (Today)", font=FONT_H2, text_color=TEXT_PRI).pack(side="left")
+        ctk.CTkLabel(th, text="🔥  Top 5 Menu Items by Billed Sales", font=FONT_H2, text_color=TEXT_PRI).pack(side="left")
 
         # Table header
         cols = [("#", 30), ("Item Name", 160), ("Category", 100), ("Orders", 60), ("Revenue (₹)", 90)]
@@ -388,15 +383,18 @@ class DashboardPage(ctk.CTkFrame):
 
         btn_row = ctk.CTkFrame(card, fg_color="transparent")
         btn_row.pack(fill="x", padx=16, pady=(0, 16))
-        btn_row.grid_columnconfigure((0, 1, 2, 3, 4), weight=1)
-
-        actions = [
-            ("➕ New Order", PRIMARY, lambda: self._navigate("orders")),
-            ("🍽 Manage Menu", "#0284C7", lambda: self._navigate("menu")),
-            ("🧾 View Bills", "#7C3AED", lambda: self._navigate("billing_history")),
-            ("👥 Add Customer", "#D97706", lambda: self._navigate("customers")),
-            ("⚙ Settings", "#475569", lambda: self._navigate("settings")),
+        role = self.user.get("role", "")
+        all_actions = [
+            ("➕ New Order", PRIMARY, "orders", {"developer", "owner", "manager", "counter", "waiter"}),
+            ("🍽 View Menu", "#0284C7", "menu", {"developer", "owner", "manager", "waiter"}),
+            ("🧾 View Bills", "#7C3AED", "billing_history", {"developer", "owner", "manager", "counter"}),
+            ("👥 Customers", "#D97706", "customers", {"developer", "owner", "manager"}),
+            ("⚙ Settings", "#475569", "settings", {"developer", "owner", "manager"}),
         ]
+        actions = [(label, color, lambda k=key: self._navigate(k))
+                   for label, color, key, allowed in all_actions if role in allowed]
+        for col in range(max(1, len(actions))):
+            btn_row.grid_columnconfigure(col, weight=1)
 
         for idx, (label, color, cmd) in enumerate(actions):
             ctk.CTkButton(

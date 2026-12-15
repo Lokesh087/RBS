@@ -14,7 +14,7 @@ frontend/
 │
 ├── templates/                   ← Jinja2 HTML templates (one per page)
 │   ├── base.html                ← Master layout (sidebar, topbar, flash messages)
-│   ├── login.html               ← Login page with 6 role quick-cards
+│   ├── login.html               ← Shared login form with server-assigned role access
 │   ├── dashboard.html           ← Executive overview with charts
 │   ├── menu.html                ← Menu management (CRUD)
 │   ├── orders.html              ← Order creation and item management
@@ -27,6 +27,10 @@ frontend/
 │   ├── activity.html            ← Activity / audit logs
 │   ├── logs.html                ← Error logs (developer only)
 │   ├── settings.html            ← System settings
+│   ├── customer_portal.html     ← Customer orders and order-linked feedback
+│   ├── supplier_portal.html     ← Supplier process feedback
+│   ├── supplier_quality_review.html ← Manager supplier follow-up
+│   └── feedback.html            ← Public post-bill feedback
 │   ├── print_invoice.html       ← Print-ready invoice layout
 │   ├── 404.html                 ← Not Found error page
 │   └── 500.html                 ← Internal Server Error page
@@ -56,7 +60,7 @@ frontend/
 | Page | URL | Roles |
 |------|-----|-------|
 | Login | `/login` | Public |
-| Dashboard | `/dashboard` | All |
+| Dashboard | `/dashboard` | developer, owner, manager, counter, chef, waiter |
 | Menu Management | `/menu` | developer, owner, manager, waiter |
 | Order Management | `/orders` | developer, owner, manager, counter, waiter |
 | Billing | `/billing` | developer, owner, manager, counter |
@@ -68,6 +72,9 @@ frontend/
 | Activity Logs | `/activity` | developer, owner, manager |
 | Error Logs | `/logs` | **developer** only |
 | System Settings | `/settings` | developer, owner, manager |
+| Customer Portal | `/customer-portal` | customer |
+| Supplier Portal | `/supplier-portal` | supplier |
+| Supplier Quality Review | `/supplier-quality` | developer, owner, manager |
 
 ---
 

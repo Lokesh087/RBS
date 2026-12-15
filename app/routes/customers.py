@@ -1,6 +1,6 @@
 # app/routes/customers.py – Customer Management Routes
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
-from app import login_required
+from app import login_required, roles_required
 from modules.customers import (
     add_customer, get_all_customers,
     update_customer, delete_customer,
@@ -11,6 +11,7 @@ customers_bp = Blueprint("customers", __name__, url_prefix="/customers")
 
 @customers_bp.route("")
 @login_required
+@roles_required("developer", "owner", "manager")
 def index():
     query = request.args.get("q", "").strip().lower()
     cust_type = request.args.get("type", "All")
@@ -43,6 +44,7 @@ def index():
 
 @customers_bp.route("/add", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def add():
     name = request.form.get("name", "").strip()
     phone = request.form.get("phone", "").strip()
@@ -61,6 +63,7 @@ def add():
 
 @customers_bp.route("/edit/<int:customer_id>", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def edit(customer_id):
     name = request.form.get("name", "").strip()
     phone = request.form.get("phone", "").strip()
@@ -79,6 +82,7 @@ def edit(customer_id):
 
 @customers_bp.route("/delete/<int:customer_id>", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def delete(customer_id):
     ok, msg = delete_customer(customer_id)
     if ok:

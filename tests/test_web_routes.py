@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from app import create_app
 from modules.menu import add_menu_item, get_all_menu_items
 from modules.customers import add_customer
-from modules.orders import create_order, add_order_item
+from modules.orders import create_order, add_order_item, get_order_items
 
 
 @pytest.fixture
@@ -32,6 +32,36 @@ def auth_client(client):
 
 
 class TestAuthentication:
+    def test_seed_password_is_hashed(self):
+        from database.db import get_connection
+        from werkzeug.security import check_password_hash
+
+        conn = get_connection()
+        stored = conn.execute("SELECT password FROM users WHERE username='admin'").fetchone()[0]
+        conn.close()
+
+        assert stored != "admin123"
+        assert check_password_hash(stored, "admin123")
+
+    def test_database_init_migrates_legacy_plaintext_password(self, client):
+        from database.db import get_connection, init_db
+        from werkzeug.security import check_password_hash
+
+        conn = get_connection()
+        conn.execute("UPDATE users SET password='legacy-pass' WHERE username='admin'")
+        conn.commit()
+        conn.close()
+
+        init_db()
+
+        conn = get_connection()
+        stored = conn.execute("SELECT password FROM users WHERE username='admin'").fetchone()[0]
+        conn.close()
+        assert stored != "legacy-pass"
+        assert check_password_hash(stored, "legacy-pass")
+        response = client.post("/login", data={"username": "admin", "password": "legacy-pass"})
+        assert response.status_code == 302
+
     def test_login_page_renders(self, client):
         res = client.get("/login")
         assert res.status_code == 200
@@ -59,6 +89,13 @@ class TestAuthentication:
         res = client.get("/dashboard", follow_redirects=False)
         assert res.status_code == 302
         assert "/login" in res.headers["Location"]
+
+    def test_login_rejects_protocol_relative_next_url(self, client):
+        res = client.post("/login?next=//attacker.example", data={
+            "username": "admin", "password": "admin123"
+        }, follow_redirects=False)
+        assert res.status_code == 302
+        assert res.headers["Location"].endswith("/dashboard")
 
     def test_logout(self, auth_client):
         res = auth_client.get("/logout", follow_redirects=True)
@@ -121,10 +158,19 @@ class TestWebPages:
         # Add to order
         res = auth_client.post(f"/orders/{order_id}/add-item", data={
             "menu_item_id": str(item_id),
-            "quantity": "2"
+            "quantity": "2",
+            "unit_price": "0.01",
         }, follow_redirects=True)
         assert res.status_code == 200
         assert b"Paneer Tikka Special" in res.data
+        assert get_order_items(order_id)[0]["unit_price"] == 220.0
+
+        other_ok, other_order_id = create_order()
+        assert other_ok
+        assert add_order_item(other_order_id, item_id, 1, 220.0)[0]
+        other_item_id = get_order_items(other_order_id)[0]["id"]
+        auth_client.post(f"/orders/{order_id}/remove-item/{other_item_id}", follow_redirects=True)
+        assert len(get_order_items(other_order_id)) == 1
 
     def test_billing_and_history(self, auth_client):
         # Setup order with item
@@ -146,6 +192,30 @@ class TestWebPages:
         res = auth_client.post(f"/billing/generate/{order_id}", follow_redirects=True)
         assert res.status_code == 200
         assert b"Invoice generated and saved successfully" in res.data
+
+        # Billed orders are immutable; post-bill edits cannot change the invoice base.
+        add_after_bill = auth_client.post(f"/orders/{order_id}/add-item", data={
+            "menu_item_id": str(item_id), "quantity": "1", "unit_price": "0.01"
+        }, follow_redirects=True)
+        assert b"already been billed" in add_after_bill.data
+        assert len(get_order_items(order_id)) == 1
+
+        # Public post-bill feedback captures customer voice, once per billed order.
+        res = auth_client.get(f"/feedback/{order_id}")
+        assert res.status_code == 200
+        assert b"How was your visit?" in res.data
+        res = auth_client.post(f"/feedback/{order_id}", data={
+            "overall_rating": "5",
+            "order_accuracy": "4",
+            "billing_accuracy": "5",
+            "service_speed": "3",
+            "issue_category": "None",
+            "comment": "Everything was clear.",
+        })
+        assert res.status_code == 200
+        assert b"Thank you for your feedback" in res.data
+        res = auth_client.get(f"/feedback/{order_id}")
+        assert b"Thank you for your feedback" in res.data
 
         # Printable invoice
         res = auth_client.get(f"/billing/print/{order_id}")
@@ -195,7 +265,25 @@ class TestWebPages:
         assert res.status_code == 200
         assert b"BUG999" in res.data
 
-        # Update status
+        # Closure is blocked until the corrective-action record is complete.
+        res = auth_client.post("/bugs/update-status/BUG999", data={
+            "status": "Fixed"
+        }, follow_redirects=True)
+        assert b"Record root cause, corrective action" in res.data
+
+        # A defect needs a traceable cause, correction, prevention, and verification before closure.
+        res = auth_client.post("/bugs/update-actions/BUG999", data={
+            "impact": "Test flow",
+            "owner": "Test owner",
+            "root_cause": "Test root cause",
+            "corrective_action": "Correct the defect",
+            "preventive_action": "Add a regression guard",
+            "verification_notes": "Verified in the test flow",
+            "affected_version": "test",
+        }, follow_redirects=True)
+        assert res.status_code == 200
+
+        # Update status after recording the action and its verification.
         res = auth_client.post("/bugs/update-status/BUG999", data={
             "status": "Fixed"
         }, follow_redirects=True)
@@ -213,3 +301,66 @@ class TestWebPages:
         res = auth_client.get("/logs")
         assert res.status_code == 200
         assert b"System Error Logs" in res.data
+
+
+class TestStakeholderPortals:
+    def _login(self, client, username, password):
+        return client.post("/login", data={"username": username, "password": password}, follow_redirects=True)
+
+    def test_customer_portal_order_flow_and_role_boundary(self, client):
+        response = self._login(client, "customer", "customer123")
+        assert response.status_code == 200
+        assert b"My orders and feedback" in response.data
+
+        available = [item for item in get_all_menu_items(available_only=True)]
+        assert available, "Demo catalog should include an available item"
+        item = available[0]
+        response = client.post("/customer-portal", data={
+            "menu_item_id": str(item["id"]), "quantity": "2"
+        }, follow_redirects=True)
+        assert response.status_code == 200
+        assert b"sent to the restaurant team" in response.data
+        assert item["name"].encode() in response.data
+
+        # Customer access cannot expose internal dashboards or another customer's records.
+        blocked = client.get("/quality", follow_redirects=False)
+        assert blocked.status_code == 302
+        assert "/customer-portal" in blocked.headers["Location"]
+
+    def test_supplier_feedback_and_manager_review(self, client):
+        response = self._login(client, "supplier", "supplier123")
+        assert response.status_code == 200
+        assert b"Voice and partnership feedback" in response.data
+        response = client.post("/supplier-portal", data={
+            "feedback_topic": "Delivery coordination",
+            "partnership_rating": "4",
+            "comment": "Receiving window was clear.",
+        }, follow_redirects=True)
+        assert response.status_code == 200
+        assert b"Supplier feedback recorded" in response.data
+        assert b"Receiving window was clear." in response.data
+
+        blocked = client.get("/supplier-quality", follow_redirects=False)
+        assert blocked.status_code == 302
+        assert "/supplier-portal" in blocked.headers["Location"]
+
+        client.get("/logout")
+        self._login(client, "manager", "manager123")
+        review = client.get("/supplier-quality")
+        assert review.status_code == 200
+        assert b"Supplier Quality" in review.data
+        assert b"Fresh Farms Demo Supplier" in review.data
+        missing = client.post("/supplier-quality/999/respond", data={
+            "status": "Reviewing", "action_owner": "Manager", "response_note": "Review"
+        }, follow_redirects=True)
+        assert b"feedback record was not found" in missing.data
+        developer_logs = client.get("/logs", follow_redirects=False)
+        assert developer_logs.status_code == 302
+        assert "/dashboard" in developer_logs.headers["Location"]
+
+    def test_login_does_not_expose_demo_passwords_or_role_shortcuts(self, client):
+        response = client.get("/login")
+        assert b"Use the account credentials assigned to you" in response.data
+        for credential in (b"dev123", b"owner123", b"manager123", b"customer123", b"supplier123", b"admin123"):
+            assert credential not in response.data
+        assert b"quickLogin" not in response.data

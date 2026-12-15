@@ -22,7 +22,18 @@ ROLE_WEIGHTS = {
     "counter":    50,
     "chef":       40,
     "waiter":     30,
+    "customer":   20,
+    "supplier":   20,
 }
+
+
+def home_endpoint_for_role(role):
+    """Return the dedicated landing page for the signed-in stakeholder."""
+    if role == "customer":
+        return "customer_portal.index"
+    if role == "supplier":
+        return "supplier_portal.index"
+    return "dashboard.dashboard"
 
 
 def login_required(view):
@@ -51,7 +62,7 @@ def roles_required(*allowed_roles):
                     f"have permission to view this page.",
                     "danger",
                 )
-                return redirect(url_for("dashboard.dashboard"))
+                return redirect(url_for(home_endpoint_for_role(user_role)))
             return view(**kwargs)
         return wrapped_view
     return decorator
@@ -82,6 +93,9 @@ def create_app(config_class=Config):
     from app.routes.quality import quality_bp
     from app.routes.logs import logs_bp
     from app.routes.inventory import inventory_bp
+    from app.routes.feedback import feedback_bp
+    from app.routes.customer_portal import customer_portal_bp
+    from app.routes.supplier_portal import supplier_portal_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -96,6 +110,9 @@ def create_app(config_class=Config):
     app.register_blueprint(quality_bp)
     app.register_blueprint(logs_bp)
     app.register_blueprint(inventory_bp)
+    app.register_blueprint(feedback_bp)
+    app.register_blueprint(customer_portal_bp)
+    app.register_blueprint(supplier_portal_bp)
 
     # Context processor for templates
     @app.context_processor

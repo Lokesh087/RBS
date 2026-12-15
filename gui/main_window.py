@@ -15,6 +15,8 @@ from gui.pages.activity_page import ActivityPage
 from gui.pages.bugs_page import BugsPage
 from gui.pages.reports_page import ReportsPage
 from gui.pages.logs_page import LogsPage
+from gui.pages.customer_portal_page import CustomerPortalPage, SupplierPortalPage, SupplierQualityPage
+from gui.pages.inventory_page import InventoryPage
 
 PAGE_MAP = {
     "dashboard":       DashboardPage,
@@ -28,7 +30,28 @@ PAGE_MAP = {
     "bugs":            BugsPage,
     "reports":         ReportsPage,
     "logs":            LogsPage,
+    "customer_portal": CustomerPortalPage,
+    "supplier_portal": SupplierPortalPage,
+    "supplier_quality": SupplierQualityPage,
+    "inventory": InventoryPage,
 }
+
+ROLE_NAV = {
+    "developer": [key for _, _, key in NAV_ITEMS] + ["supplier_quality"],
+    "owner": [key for _, _, key in NAV_ITEMS if key != "logs"] + ["supplier_quality"],
+    "manager": ["dashboard", "menu", "orders", "inventory", "billing", "billing_history", "customers", "settings", "activity", "bugs", "reports", "supplier_quality"],
+    "counter": ["dashboard", "orders", "billing", "billing_history"],
+    "chef": ["inventory"],
+    "waiter": ["menu", "orders"],
+    "customer": ["customer_portal"],
+    "supplier": ["supplier_portal"],
+}
+
+EXTRA_NAV_ITEMS = [
+    ("My Orders & Feedback", "👤", "customer_portal"),
+    ("Supplier Feedback", "🚚", "supplier_portal"),
+    ("Supplier Quality", "📦", "supplier_quality"),
+]
 
 
 class MainWindow(ctk.CTkFrame):
@@ -42,7 +65,8 @@ class MainWindow(ctk.CTkFrame):
         self._banner_image = None
         self._logo_image = None
         self._build()
-        self._show_page("dashboard")
+        allowed = ROLE_NAV.get(self.user.get("role", ""), [])
+        self._show_page(allowed[0] if allowed else "dashboard")
 
     # ── Shell Layout ───────────────────────────────────────────────────────────
     def _build(self):
@@ -81,18 +105,19 @@ class MainWindow(ctk.CTkFrame):
         toggle_btn.pack(side="left", padx=(16, 12), pady=12)
 
         # Search Bar
-        search_frame = ctk.CTkFrame(self.topbar, fg_color="#F8FAFC", border_color=BORDER,
-                                   border_width=1, corner_radius=8, width=380, height=38)
-        search_frame.pack(side="left", padx=8, pady=12)
-        search_frame.pack_propagate(False)
-
-        ctk.CTkLabel(search_frame, text="🔍", font=FONT_SMALL, text_color=TEXT_SEC).pack(side="left", padx=10)
-        self.global_search = ctk.CTkEntry(
-            search_frame, placeholder_text="Search menu items, orders, customers...",
-            font=FONT_BODY, fg_color="transparent", border_width=0, text_color=TEXT_PRI
-        )
-        self.global_search.pack(side="left", fill="both", expand=True, padx=(0, 8))
-        self.global_search.bind("<Return>", self._handle_global_search)
+        role = self.user.get("role", "")
+        if role not in ("customer", "supplier", "chef"):
+            search_frame = ctk.CTkFrame(self.topbar, fg_color="#F8FAFC", border_color=BORDER,
+                                       border_width=1, corner_radius=8, width=380, height=38)
+            search_frame.pack(side="left", padx=8, pady=12)
+            search_frame.pack_propagate(False)
+            ctk.CTkLabel(search_frame, text="🔍", font=FONT_SMALL, text_color=TEXT_SEC).pack(side="left", padx=10)
+            self.global_search = ctk.CTkEntry(
+                search_frame, placeholder_text="Search menu items, orders, customers...",
+                font=FONT_BODY, fg_color="transparent", border_width=0, text_color=TEXT_PRI
+            )
+            self.global_search.pack(side="left", fill="both", expand=True, padx=(0, 8))
+            self.global_search.bind("<Return>", self._handle_global_search)
 
         # Right: Quick actions, notifications, user avatar
         right_box = ctk.CTkFrame(self.topbar, fg_color="transparent")
@@ -106,15 +131,6 @@ class MainWindow(ctk.CTkFrame):
         )
         self.theme_btn.pack(side="left", padx=4)
 
-        # Notification bell with badge (3)
-        notif_box = ctk.CTkFrame(right_box, fg_color="transparent")
-        notif_box.pack(side="left", padx=4)
-        ctk.CTkLabel(notif_box, text="🔔", font=("Segoe UI", 15)).pack(side="left")
-        badge = ctk.CTkLabel(notif_box, text="3", font=FONT_TINY, text_color="white",
-                             fg_color=DANGER, corner_radius=6, width=18, height=18)
-        badge.pack(side="left", padx=(2, 0))
-
-        # Divider
         ctk.CTkFrame(right_box, width=1, height=24, fg_color=BORDER).pack(side="left", padx=12)
 
         # User profile badge
@@ -162,7 +178,11 @@ class MainWindow(ctk.CTkFrame):
         nav_scroll = ctk.CTkScrollableFrame(self.sidebar, fg_color="transparent")
         nav_scroll.pack(fill="both", expand=True, padx=8, pady=0)
 
-        for label, icon, key in NAV_ITEMS:
+        role = self.user.get("role", "")
+        all_nav = NAV_ITEMS + EXTRA_NAV_ITEMS
+        for label, icon, key in all_nav:
+            if key not in ROLE_NAV.get(role, []):
+                continue
             btn = ctk.CTkButton(
                 nav_scroll,
                 text=f"  {icon}   {label}",
@@ -201,6 +221,8 @@ class MainWindow(ctk.CTkFrame):
 
     # ── Page Navigation ────────────────────────────────────────────────────────
     def _show_page(self, key: str):
+        if key not in ROLE_NAV.get(self.user.get("role", ""), []):
+            return
         # Update button highlights
         for k, btn in self._nav_buttons.items():
             if k == key:
@@ -221,7 +243,12 @@ class MainWindow(ctk.CTkFrame):
             PageClass = PAGE_MAP.get(key)
             if PageClass is None:
                 return
-            page = PageClass(self.content)
+            if key == "dashboard":
+                page = PageClass(self.content, user=self.user)
+            elif key in ("customer_portal", "supplier_portal"):
+                page = PageClass(self.content, user=self.user)
+            else:
+                page = PageClass(self.content)
             page.grid(row=0, column=0, sticky="nsew")
             self._pages[key] = page
 
@@ -230,7 +257,7 @@ class MainWindow(ctk.CTkFrame):
             if k == key:
                 page.lift()
                 # Refresh page if it provides refresh/load
-                for refresh_method in ["_refresh", "_load_items", "_load", "_load_bills", "_load_activities"]:
+                for refresh_method in ["_refresh", "_load_items", "_load", "_load_bills", "_load_activities", "_load_orders", "_load_reports"]:
                     if hasattr(page, refresh_method):
                         try:
                             getattr(page, refresh_method)()
@@ -246,7 +273,7 @@ class MainWindow(ctk.CTkFrame):
                 btn.configure(text=btn.cget("text").split()[0])
         else:
             self.sidebar.configure(width=240)
-            for (label, icon, key) in NAV_ITEMS:
+            for (label, icon, key) in NAV_ITEMS + EXTRA_NAV_ITEMS:
                 if key in self._nav_buttons:
                     self._nav_buttons[key].configure(text=f"  {icon}   {label}")
 

@@ -1,7 +1,7 @@
 # app/routes/billing_history.py – Invoices & Past Bills Ledger
 import datetime
 from flask import Blueprint, render_template, request
-from app import login_required
+from app import login_required, roles_required
 from database.db import get_connection
 from modules.orders import get_order_items
 from modules.billing import format_bill_text
@@ -11,6 +11,7 @@ billing_history_bp = Blueprint("billing_history", __name__, url_prefix="/billing
 
 @billing_history_bp.route("")
 @login_required
+@roles_required("developer", "owner", "manager", "counter")
 def index():
     query = request.args.get("q", "").strip().lower()
 

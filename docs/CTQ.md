@@ -1,88 +1,31 @@
-# CTQ — Critical to Quality Tree
-# Restaurant Billing System | TQM Project Q09
+# CTQ — Critical to Quality
+# Restaurant Billing System | TQM Goal Q09
 
-## Purpose
-Translate **customer needs** into measurable quality requirements that the software must meet.
+## Customer need
 
----
+Customers need the order they requested, a correct bill, timely service, and a dependable way to raise concerns. Restaurant staff need an order and billing workflow that prevents avoidable errors.
 
-## CTQ Tree
+## CTQ tree and operational definitions
 
-```
-CUSTOMER NEED: "Accurate, Fast, Reliable Restaurant Billing"
-│
-├── DRIVER 1: Billing Accuracy
-│   │
-│   ├── CTQ 1.1 — Zero billing errors
-│   │   Metric : GST calculation error = 0%
-│   │   Target : (Subtotal × 1.05) = Total — always
-│   │   Q09    : test_billing.py::test_gst_calculation
-│   │
-│   ├── CTQ 1.2 — No empty-order bills
-│   │   Metric : Bills generated for 0-item orders = 0
-│   │   Target : 0 occurrences
-│   │   Q09    : Empty-order guard in billing.generate()
-│   │
-│   └── CTQ 1.3 — Correct item prices
-│       Metric : Unit price on invoice = menu price
-│       Target : 100% match
-│       Q09    : Price fetched from DB at order-item creation
-│
-├── DRIVER 2: Data Integrity
-│   │
-│   ├── CTQ 2.1 — No negative prices
-│   │   Metric : Menu items with price ≤ 0 = 0
-│   │   Target : 0 items
-│   │   Q09    : require_positive_float() + DB CHECK constraint
-│   │
-│   ├── CTQ 2.2 — No invalid phone numbers
-│   │   Metric : Customers with malformed phones = 0
-│   │   Target : 100% 10-digit valid numbers
-│   │   Q09    : validate_phone() regex
-│   │
-│   └── CTQ 2.3 — No zero/negative quantities
-│       Metric : Order items with qty ≤ 0 = 0
-│       Target : 0 items
-│       Q09    : require_positive_int() + DB CHECK constraint
-│
-├── DRIVER 3: System Reliability
-│   │
-│   ├── CTQ 3.1 — No unhandled crashes
-│   │   Metric : Unhandled 500 errors = 0
-│   │   Target : 0 crashes visible to user
-│   │   Q09    : try/except on all DB calls + 500.html handler
-│   │
-│   └── CTQ 3.2 — All errors logged
-│       Metric : % of errors reaching error_logs table = 100%
-│       Target : Every exception logged with timestamp + module
-│       Q09    : error_logger.py called in every except block
-│
-└── DRIVER 4: Defect Management
-    │
-    ├── CTQ 4.1 — All bugs tracked
-    │   Metric : Bugs in tracker / bugs reported = 100%
-    │   Target : 0 untracked bugs
-    │   Q09    : Bug Tracker UI + DB table
-    │
-    └── CTQ 4.2 — Tests pass on every commit
-        Metric : pytest pass rate = 100%
-        Target : 0 failing tests in CI
-        Q09    : 22+ test cases across all modules
-```
+| Need / driver | CTQ measure | Definition | Initial target | Current evidence |
+|---|---|---|---|---|
+| Correct bill | Bill calculation error rate | Bills with a verified arithmetic or tax error ÷ bills reviewed | Establish baseline; then reduce toward zero | Automated calculation exists; operational audit baseline not yet recorded |
+| Correct order | Order-accuracy rating | Average customer rating, 1–5; report response count | Establish baseline before setting a target | Collected through post-bill feedback |
+| Reliable service | Service-speed rating | Average customer rating, 1–5; report response count | Establish baseline before setting a target | Collected through post-bill feedback |
+| Customer experience | Overall rating and issue rate | Average overall rating; feedback reporting an issue ÷ responses | Establish baseline before setting a target | Collected through post-bill feedback |
+| Reliable software | Escaped defect rate | Defects discovered after release ÷ release period or transactions; report denominator | Reduce from measured baseline | Defect register distinguishes real entries from sample records |
+| Prevent recurrence | Verified corrective-action coverage | Closed defects with root cause, correction, prevention, and verification ÷ defects closed | 100% of defects closed after the workflow is adopted | Closure now requires all four records |
+| Responsive improvement | Resolution time | Mean elapsed days from report to resolution, with count of dated resolutions | Establish baseline before setting a service target | Shown only when dated resolutions exist |
 
----
+## Customer feedback scale
 
-## CTQ Measurement Summary
+The post-bill form records four 1–5 ratings: overall experience, order accuracy, billing accuracy, and service speed. It also records an issue category and optional comment. One response is accepted per billed order. Always show the response count with an average; a small response sample is not representative of all customers.
 
-| CTQ | Metric | Target | Current Status |
-|-----|--------|--------|----------------|
-| 1.1 | GST calculation errors | 0 | ✅ 0 |
-| 1.2 | Empty-order bills | 0 | ✅ 0 |
-| 1.3 | Price mismatch on invoice | 0 | ✅ 0 |
-| 2.1 | Negative prices in DB | 0 | ✅ 0 |
-| 2.2 | Invalid phone numbers | 0 | ✅ 0 |
-| 2.3 | Invalid quantities | 0 | ✅ 0 |
-| 3.1 | Unhandled 500 errors | 0 | ✅ 0 |
-| 3.2 | Errors reaching log | 100% | ✅ 100% |
-| 4.1 | Bug tracking coverage | 100% | ✅ 100% |
-| 4.2 | pytest pass rate | 100% | ✅ 100% |
+## Review rules
+
+- Define the period and denominator before comparing results.
+- Set targets only after a baseline has been collected and reviewed.
+- Treat software controls and test results as evidence of a control, not proof that no defects occurred in use.
+- Review low ratings and recurring issue categories through the same root-cause and corrective-action process as software defects.
+
+Current status values in this document describe instrumentation, not a claim that targets have already been met.

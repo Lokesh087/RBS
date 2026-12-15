@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Supplier Voice Review{% endblock %}
+{% block content %}
+<div class="breadcrumbs">Quality &rsaquo; <span style="color:var(--primary);font-weight:600;">Supplier Voice Review</span></div>
+<div class="page-header"><div class="page-title"><h2>Supplier Voice Review</h2><p>Use supplier feedback to improve order clarity, receiving, delivery coordination, and payment communication.</p></div></div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon primary">💬</div><div class="stat-content"><div class="stat-label">Responses</div><div class="stat-value">{{ summary.reports or 0 }}</div><div class="stat-trend neutral">Recorded supplier feedback</div></div></div>
+  <div class="stat-card"><div class="stat-icon info">⭐</div><div class="stat-content"><div class="stat-label">Average partnership rating</div><div class="stat-value">{% if summary.avg_rating is not none %}{{ summary.avg_rating }} / 5{% else %}No data{% endif %}</div><div class="stat-trend neutral">Show response count with each comparison</div></div></div>
+  <div class="stat-card"><div class="stat-icon warning">⚠️</div><div class="stat-content"><div class="stat-label">Low ratings (1–2)</div><div class="stat-value">{{ summary.low_ratings or 0 }}</div><div class="stat-trend neutral">Review comments and follow up</div></div></div>
+</div>
+<div class="grid-2col">
+  <div class="card"><div class="card-title">Average partnership rating by supplier</div><div class="chart-container"><canvas id="supplierRatingChart"></canvas></div></div>
+  <div class="card"><div class="card-title">TQM review prompts</div><ul><li>Group comments by topic and identify repeated process obstacles.</li><li>Agree an owner and response date for actions with the supplier.</li><li>Compare ratings across periods only when the sample size is adequate.</li><li>This is supplier-reported experience, not an independent goods inspection score.</li></ul></div>
+</div>
+<div class="card"><div class="card-title">Supplier feedback register</div>
+  {% if reports %}<div class="table-responsive"><table class="data-table"><thead><tr><th>Date</th><th>Supplier</th><th>Topic</th><th>Rating</th><th>Comment</th><th>Follow-up record</th></tr></thead><tbody>
+    {% for report in reports %}<tr><td>{{ report.submitted_at }}</td><td>{{ report.supplier_name }}</td><td>{{ report.feedback_topic }}</td><td>{{ report.partnership_rating }} / 5</td><td>{{ report.comment }}</td><td>
+      <form method="post" action="{{ url_for('supplier_portal.respond', feedback_id=report.id) }}" style="min-width:230px;display:grid;gap:6px;">
+        <select name="status" class="form-select" aria-label="Follow-up status for supplier feedback">
+          {% for status in ['New','Reviewing','Action agreed','Closed'] %}<option value="{{ status }}" {% if report.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+        </select>
+        <input class="form-control" name="action_owner" maxlength="120" placeholder="Action owner" value="{{ report.action_owner }}">
+        <textarea class="form-control" name="response_note" maxlength="2000" rows="2" placeholder="Response / agreed action">{{ report.response_note }}</textarea>
+        <button class="btn btn-secondary btn-sm" type="submit">Save follow-up</button>
+      </form>
+    </td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p>No supplier feedback has been submitted yet. The chart will populate as responses arrive.</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const supplierRows = {{ supplier_summary|tojson }};
+  const target = document.getElementById('supplierRatingChart');
+  if (target && supplierRows.some(row => row.avg_rating !== null)) {
+    new Chart(target, { type:'bar', data:{ labels:supplierRows.map(row=>row.supplier_name), datasets:[{ label:'Average rating (1–5)', data:supplierRows.map(row=>row.avg_rating), backgroundColor:'#087443', borderRadius:6 }] }, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{ min:0, max:5, ticks:{ stepSize:1 } } }, plugins:{ tooltip:{ callbacks:{ afterLabel:(context)=>`${supplierRows[context.dataIndex].responses} response(s)` } } } } });
+  }
+</script>
+{% endblock %}

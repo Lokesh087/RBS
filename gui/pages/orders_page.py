@@ -8,7 +8,8 @@ from gui.theme import *
 from gui.components import Card, PageHeader, Badge, SearchBar
 from modules.orders import (
     create_order, add_order_item, remove_order_item,
-    get_order_items, get_all_orders, delete_order,
+    get_order_items, get_all_orders, delete_order, decrement_order_item,
+    clear_order_items,
 )
 from modules.menu import get_all_menu_items
 from modules.customers import get_all_customers
@@ -484,30 +485,18 @@ class OrdersPage(ctk.CTkFrame):
         self._refresh_order_items()
 
     def _decrement_qty(self, it):
-        if it["quantity"] > 1:
-            # We decrement by removing and re-adding or updating DB directly
-            try:
-                from database.db import get_connection
-                conn = get_connection()
-                conn.execute("UPDATE order_items SET quantity = quantity - 1 WHERE id=?", (it["id"],))
-                conn.commit()
-                conn.close()
-            except Exception:
-                pass
-        else:
-            remove_order_item(it["id"])
+        decrement_order_item(self._current_order_id, it["id"])
         self._refresh_order_items()
 
     def _delete_line_item(self, it):
-        remove_order_item(it["id"])
+        remove_order_item(it["id"], order_id=self._current_order_id)
         self._refresh_order_items()
 
     def _clear_order(self):
         if not self._current_order_id:
             return
         if mb.askyesno("Clear Order", "Remove all items from this order?"):
-            for it in self._order_items_cache:
-                remove_order_item(it["id"])
+            clear_order_items(self._current_order_id)
             self._refresh_order_items()
 
     def _update_summary(self, subtotal, count=0):

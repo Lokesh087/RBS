@@ -183,7 +183,7 @@ def generate_pdca_chart():
     descriptions = [
         "Identify frequent\nbilling & validation\ndefects",
         "Implement strict\nvalidation, exception\nhandling, unit tests",
-        "Before: 67 defects\nAfter: 18 defects\n(73% reduction)",
+        "Illustrative only\nReplace with dated\nobservations",
         "Standardize improved\nvalidation & testing\nprocess (Kaizen)",
     ]
     colors_pdca = [C2, C3, C1, C4]
@@ -213,15 +213,14 @@ def generate_pdca_chart():
     ax1.set_title("PDCA Cycle – Continuous Improvement", fontsize=12, color=FG, fontweight="bold", pad=10)
 
     # Before/After bar chart
-    stages = ["Before Q09", "After Q09"]
-    defects = [67, 18]
-    bars = ax2.bar(stages, defects, color=[C1, C3], width=0.4, zorder=3)
-    for bar, val in zip(bars, defects):
-        ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1,
-                 f"{val} defects", ha="center", va="bottom", color=FG, fontweight="bold")
+    stages = ["Baseline", "Follow-up"]
+    defects = [0, 0]
+    ax2.set_xticks(range(len(stages)), stages)
+    ax2.text(0.5, 0.5, "No measured observations yet", transform=ax2.transAxes,
+             ha="center", va="center", color=FG, fontsize=12)
     ax2.set_ylabel("Number of Defects", color=FG)
-    ax2.set_title("Before vs. After Q09 Implementation\n(73% Defect Reduction)", fontsize=12, color=FG, fontweight="bold", pad=10)
-    ax2.set_ylim(0, 80)
+    ax2.set_title("Illustrative PDCA comparison\n(no verified baseline data loaded)", fontsize=12, color=FG, fontweight="bold", pad=10)
+    ax2.set_ylim(0, 1)
     ax2.grid(axis="y", color="#333", linestyle="--", alpha=0.7)
 
     fig.suptitle("📊  TQM – PDCA Analysis for Q09: Reduce Bugs", fontsize=14, color=FG, fontweight="bold", y=1.01)

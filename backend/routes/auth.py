@@ -1,16 +1,28 @@
 # app/routes/auth.py – Authentication Routes
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+import hmac
+from urllib.parse import urlsplit
+from werkzeug.security import check_password_hash, generate_password_hash
 from database.db import get_connection
 from quality.validator import validate_login, ValidationError
 from quality.error_logger import log_info, log_error
+from app import home_endpoint_for_role
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _is_safe_next_url(target):
+    """Allow local absolute paths only; reject protocol-relative and backslash URLs."""
+    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
+        return False
+    parsed = urlsplit(target)
+    return not parsed.scheme and not parsed.netloc
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if "user" in session:
-        return redirect(url_for("dashboard.dashboard"))
+        return redirect(url_for(home_endpoint_for_role(session["user"].get("role"))))
 
     error = None
     if request.method == "POST":
@@ -28,9 +40,24 @@ def login():
         try:
             conn = get_connection()
             user = conn.execute(
-                "SELECT * FROM users WHERE username=? AND password=?",
-                (creds["username"], creds["password"]),
+                "SELECT * FROM users WHERE username=?",
+                (creds["username"],),
             ).fetchone()
+            if user:
+                stored_password = user["password"]
+                if stored_password.startswith(("scrypt:", "pbkdf2:")):
+                    password_matches = check_password_hash(stored_password, creds["password"])
+                else:
+                    # Compatibility for a row added by older code after startup.
+                    password_matches = hmac.compare_digest(stored_password, creds["password"])
+                    if password_matches:
+                        conn.execute(
+                            "UPDATE users SET password=? WHERE id=?",
+                            (generate_password_hash(creds["password"]), user["id"]),
+                        )
+                        conn.commit()
+                if not password_matches:
+                    user = None
             conn.close()
 
             if user:
@@ -39,12 +66,14 @@ def login():
                     "id": user["id"],
                     "username": user["username"],
                     "role": user["role"],
+                    "customer_id": user["customer_id"],
+                    "supplier_id": user["supplier_id"],
                 }
                 log_info("Auth", f"User '{username}' logged in successfully via web interface.")
                 next_page = request.args.get("next")
-                if next_page and next_page.startswith("/"):
+                if _is_safe_next_url(next_page):
                     return redirect(next_page)
-                return redirect(url_for("dashboard.dashboard"))
+                return redirect(url_for(home_endpoint_for_role(user["role"])))
             else:
                 log_error("Auth", f"Failed web login attempt for username '{username}'")
                 error = "❌ Invalid username or password. Please try again."

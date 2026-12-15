@@ -1,7 +1,7 @@
 # app/routes/activity.py – Activity Logs and Audit Trail Routes
 import json
 from flask import Blueprint, render_template, request
-from app import login_required
+from app import login_required, roles_required
 from database.db import get_connection
 from quality.error_logger import log_error
 
@@ -10,6 +10,7 @@ activity_bp = Blueprint("activity", __name__, url_prefix="/activity")
 
 @activity_bp.route("")
 @login_required
+@roles_required("developer", "owner", "manager")
 def index():
     query = request.args.get("q", "").strip().lower()
     selected_mod = request.args.get("module", "All")

@@ -16,6 +16,7 @@ BILLING_ROLES = ("developer", "owner", "manager", "counter")
 @billing_bp.route("")
 @billing_bp.route("/<int:order_id>")
 @login_required
+@roles_required(*BILLING_ROLES)
 def index(order_id=None):
     all_orders = get_all_orders()
 
@@ -90,6 +91,7 @@ def generate(order_id):
 
 @billing_bp.route("/print/<int:order_id>")
 @login_required
+@roles_required(*BILLING_ROLES)
 def print_invoice(order_id):
     bill = get_bill(order_id)
     if not bill:

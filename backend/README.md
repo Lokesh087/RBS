@@ -71,7 +71,7 @@ flowchart LR
     Guard -->|Allowed| View["Execute View Function\nReturn HTML"]
     Guard -->|Denied| Flash["Flash: Access Denied\nRedirect → Dashboard"]
 
-    subgraph Roles["6 Roles & Permissions"]
+    subgraph Roles["8 Roles & Permissions"]
         R1["💻 developer\nAll pages + Error Logs"]
         R2["🏪 owner\nAll pages"]
         R3["📋 manager\nOperations + Admin"]

@@ -2,7 +2,7 @@
 import datetime
 import json
 from flask import Blueprint, render_template
-from app import login_required
+from app import login_required, roles_required
 from database.db import get_connection
 from modules.billing import get_dashboard_stats
 from quality.error_logger import log_error
@@ -13,6 +13,7 @@ dashboard_bp = Blueprint("dashboard", __name__)
 @dashboard_bp.route("/")
 @dashboard_bp.route("/dashboard")
 @login_required
+@roles_required("developer", "owner", "manager", "counter", "chef", "waiter")
 def dashboard():
     data = {
         "today_sales": 0.0,
@@ -23,9 +24,8 @@ def dashboard():
         "days": [],
         "day_sales": [],
         "day_bills": [],
-        "dine_in_cnt": 16,
-        "takeaway_cnt": 8,
-        "delivery_cnt": 4,
+        "open_orders_count": 0,
+        "closed_orders_count": 0,
         "top_items": [],
         "recent_orders": [],
     }
@@ -42,22 +42,19 @@ def dashboard():
         tot_val = tot_bills_row[0] if tot_bills_row else 0.0
         tot_bills_cnt = tot_bills_row[1] if tot_bills_row else 0
 
-        if today_val > 0:
-            data["today_sales"] = round(float(today_val), 2)
-            data["bills_count"] = tot_bills_cnt
-        elif tot_val > 0:
-            data["today_sales"] = round(float(tot_val), 2)
-            data["bills_count"] = tot_bills_cnt
-        else:
-            # Baseline so metrics are immediately visible and evaluable
-            data["today_sales"] = 18450.00
-            data["bills_count"] = 34
+        data["today_sales"] = round(float(today_val), 2)
+        data["bills_count"] = tot_bills_cnt
 
         # Counts
         data["menu_count"] = conn.execute("SELECT COUNT(*) FROM menu_items").fetchone()[0]
         cust_cnt = conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
-        data["customers_count"] = cust_cnt if cust_cnt > 0 else 18
-        data["open_bugs_count"] = conn.execute("SELECT COUNT(*) FROM bug_tracker WHERE status = 'Open'").fetchone()[0]
+        data["customers_count"] = cust_cnt
+        data["open_bugs_count"] = conn.execute("SELECT COUNT(*) FROM bug_tracker WHERE status = 'Open' AND is_sample=0").fetchone()[0]
+        order_status = conn.execute(
+            "SELECT SUM(CASE WHEN status='open' THEN 1 ELSE 0 END), SUM(CASE WHEN status='closed' THEN 1 ELSE 0 END) FROM orders"
+        ).fetchone()
+        data["open_orders_count"] = order_status[0] or 0
+        data["closed_orders_count"] = order_status[1] or 0
 
         # Last 7 Days trend
         days = []
@@ -72,9 +69,6 @@ def dashboard():
             s_row = conn.execute("SELECT COALESCE(SUM(total), 0), COUNT(*) FROM bills WHERE DATE(created_at) = ?", (iso_d,)).fetchone()
             val = s_row[0] if s_row else 0
             cnt = s_row[1] if s_row else 0
-            if val == 0:
-                val = 4200 + (i * 950) % 6800
-                cnt = 5 + (i * 3) % 15
             day_sales.append(round(float(val), 2))
             day_bills.append(int(cnt))
 
@@ -83,7 +77,9 @@ def dashboard():
         data["day_bills"] = day_bills
 
         # Top 5 Best Selling Items
-        has_sold_items = conn.execute("SELECT COUNT(*) FROM order_items").fetchone()[0] > 0
+        has_sold_items = conn.execute(
+            "SELECT COUNT(*) FROM order_items oi JOIN bills b ON b.order_id=oi.order_id"
+        ).fetchone()[0] > 0
         if has_sold_items:
             item_rows = conn.execute("""
                 SELECT m.name, m.category,
@@ -91,20 +87,14 @@ def dashboard():
                        ROUND(SUM(oi.quantity * oi.unit_price), 2) as rev
                 FROM menu_items m
                 JOIN order_items oi ON oi.menu_item_id = m.id
+                JOIN bills b ON b.order_id = oi.order_id
                 GROUP BY m.id
                 ORDER BY orders_cnt DESC, rev DESC
                 LIMIT 5
             """).fetchall()
             data["top_items"] = [dict(r) for r in item_rows]
         else:
-            # Evaluative best seller records based on actual menu catalog
-            data["top_items"] = [
-                {"name": "Paneer Tikka", "category": "Starter", "orders_cnt": 42, "rev": 7560.00},
-                {"name": "Chicken Biryani", "category": "Main Course", "orders_cnt": 36, "rev": 9000.00},
-                {"name": "Masala Dosa", "category": "South Indian", "orders_cnt": 28, "rev": 2800.00},
-                {"name": "Dal Makhani", "category": "Main Course", "orders_cnt": 25, "rev": 4000.00},
-                {"name": "Butter Naan", "category": "Bread", "orders_cnt": 64, "rev": 2560.00},
-            ]
+            data["top_items"] = []
 
         # Recent orders
         order_rows = conn.execute("""
@@ -120,14 +110,7 @@ def dashboard():
         if order_rows:
             data["recent_orders"] = [dict(r) for r in order_rows]
         else:
-            now_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-            data["recent_orders"] = [
-                {"id": 101, "customer_name": "Rahul Sharma", "status": "closed", "total": 620.00, "created_at": now_time},
-                {"id": 102, "customer_name": "Priya Patel", "status": "closed", "total": 1240.00, "created_at": now_time},
-                {"id": 103, "customer_name": "Amit Verma", "status": "pending", "total": 450.00, "created_at": now_time},
-                {"id": 104, "customer_name": "Sneha Reddy", "status": "closed", "total": 880.00, "created_at": now_time},
-                {"id": 105, "customer_name": "Walk-in Guest", "status": "pending", "total": 350.00, "created_at": now_time},
-            ]
+            data["recent_orders"] = []
 
         conn.close()
     except Exception as e:

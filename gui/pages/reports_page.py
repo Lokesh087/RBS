@@ -8,6 +8,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 from gui.theme import *
 from gui.components import Card, PageHeader, StatCard, Badge
+from database.db import get_connection
 from quality.bug_tracker import get_all_bugs, get_bug_summary_by_module
 import reports.defect_analysis as da
 
@@ -115,12 +116,24 @@ class ReportsPage(ctk.CTkFrame):
         open_cnt = sum(1 for b in bugs if b["status"] == "Open")
         res_rate = (resolved / total * 100) if total else 0
 
+        conn = get_connection()
+        try:
+            resolution = conn.execute("""SELECT COUNT(*) AS n,
+                ROUND(AVG(julianday(resolved_at)-julianday(reported_at)),1) AS days
+                FROM bug_tracker WHERE is_sample=0 AND resolved_at IS NOT NULL""").fetchone()
+            verified_actions = conn.execute("""SELECT COUNT(*) FROM bug_tracker WHERE is_sample=0
+                AND TRIM(root_cause)!='' AND TRIM(corrective_action)!=''
+                AND TRIM(preventive_action)!='' AND TRIM(verification_notes)!=''""").fetchone()[0]
+        finally:
+            conn.close()
+        avg_resolution = f"{resolution['days']} days" if resolution["n"] else "—"
+        resolution_note = f"Observed across {resolution['n']} resolved defects" if resolution["n"] else "No verified resolutions yet"
         cards = [
-            ("Total Defects", str(total), "🐛", "+12% vs last month", PRIMARY, PRIMARY_LIGHT),
-            ("Resolved Defects", str(resolved), "✅", f"{res_rate:.0f}% resolution rate", SUCCESS, SUCCESS_BG),
-            ("Open Defects", str(open_cnt), "⏳", "Needs attention", DANGER if open_cnt else SUCCESS, DANGER_BG if open_cnt else SUCCESS_BG),
-            ("Avg Resolution", "3.6 days", "⏱", "↘ -40% resolution time", INFO, INFO_BG),
-            ("Improvements", "6 Actions", "⚙", "3 completed (50%)", WARNING, WARNING_BG),
+            ("Total Defects", str(total), "🐛", "Live, non-demo records", PRIMARY, PRIMARY_LIGHT),
+            ("Resolved Defects", str(resolved), "✅", f"{res_rate:.0f}% of recorded defects", SUCCESS, SUCCESS_BG),
+            ("Open Defects", str(open_cnt), "⏳", "Needs review" if open_cnt else "No open records", DANGER if open_cnt else SUCCESS, DANGER_BG if open_cnt else SUCCESS_BG),
+            ("Avg Resolution", avg_resolution, "⏱", resolution_note, INFO, INFO_BG),
+            ("Verified Actions", str(verified_actions), "⚙", "Cause, action, prevention, evidence", WARNING, WARNING_BG),
         ]
 
         for i, (title, val, icon, trend, col, bg) in enumerate(cards):

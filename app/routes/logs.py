@@ -1,6 +1,6 @@
 # app/routes/logs.py – Error Logs & System Diagnostics Routes
 from flask import Blueprint, render_template, request
-from app import login_required
+from app import login_required, roles_required
 from database.db import get_connection
 from quality.error_logger import get_all_logs
 
@@ -9,6 +9,7 @@ logs_bp = Blueprint("logs", __name__, url_prefix="/logs")
 
 @logs_bp.route("")
 @login_required
+@roles_required("developer")
 def index():
     level_filter = request.args.get("level", "ALL").upper()
     query = request.args.get("q", "").strip().lower()

@@ -1,6 +1,6 @@
 # app/routes/menu.py – Menu Management Routes
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
-from app import login_required
+from app import login_required, roles_required
 from modules.menu import (
     add_menu_item, get_all_menu_items,
     update_menu_item, delete_menu_item,
@@ -39,6 +39,7 @@ def get_dish_image_name(name):
 
 @menu_bp.route("")
 @login_required
+@roles_required("developer", "owner", "manager", "waiter")
 def index():
     cat = request.args.get("category", "All")
     status = request.args.get("status", "All")
@@ -82,6 +83,7 @@ def index():
 
 @menu_bp.route("/add", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def add():
     name = request.form.get("name", "").strip()
     category = request.form.get("category", "").strip()
@@ -100,6 +102,7 @@ def add():
 
 @menu_bp.route("/edit/<int:item_id>", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def edit(item_id):
     name = request.form.get("name", "").strip()
     category = request.form.get("category", "").strip()
@@ -119,6 +122,7 @@ def edit(item_id):
 
 @menu_bp.route("/delete/<int:item_id>", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def delete(item_id):
     ok, msg = delete_menu_item(item_id)
     if ok:
@@ -133,6 +137,7 @@ def delete(item_id):
 
 @menu_bp.route("/toggle/<int:item_id>", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def toggle(item_id):
     items = [i for i in get_all_menu_items() if i["id"] == item_id]
     if items:

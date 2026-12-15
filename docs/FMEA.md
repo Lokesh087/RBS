@@ -2,7 +2,7 @@
 # Restaurant Billing System | TQM Project Q09
 
 ## Purpose
-Identify potential failure modes in the system **before** they cause defects. Used to prioritise quality improvement efforts.
+Identify potential failure modes before they cause defects and prioritize prevention. Scores below are an initial qualitative assessment and need periodic review against observed data.
 
 ## FMEA Table
 
@@ -25,15 +25,19 @@ Identify potential failure modes in the system **before** they cause defects. Us
 
 | Rank | Failure | RPN | Status |
 |------|---------|-----|--------|
-| 1 | Invalid phone accepted | 200 | ✅ Fixed |
-| 2 | Negative price accepted | 189 | ✅ Fixed |
-| 3 | Zero quantity accepted | 192 | ✅ Fixed |
-| 4 | Bugs not logged | 168 | ✅ Fixed |
-| 5 | Wrong GST calculation | 108 | ✅ Fixed |
-| 6 | Empty item name | 105 | ✅ Fixed |
-| 7 | Stock goes negative | 96 | ✅ Fixed |
-| 8 | Bill for empty order | 90 | ✅ Fixed |
-| 9 | Unhandled exception | 64 | ✅ Fixed |
-| 10 | App crash on DB error | 60 | ✅ Fixed |
+| 1 | Invalid phone accepted | 200 | Control present; effectiveness unmeasured |
+| 2 | Negative price accepted | 189 | Control present; effectiveness unmeasured |
+| 3 | Zero quantity accepted | 192 | Control present; effectiveness unmeasured |
+| 4 | Bugs not logged | 168 | Workflow improved; coverage unmeasured |
+| 5 | Wrong GST calculation | 108 | Tests exist; production error rate unmeasured |
+| 6 | Empty item name | 105 | Control present; effectiveness unmeasured |
+| 7 | Stock goes negative | 96 | Control present; effectiveness unmeasured |
+| 8 | Bill for empty order | 90 | Control present; effectiveness unmeasured |
+| 9 | Unhandled exception | 64 | Handler exists; rate unmeasured |
+| 10 | App crash on DB error | 60 | Handler exists; rate unmeasured |
 
-> All top-10 risk items have been resolved through Q09 quality features.
+Some controls listed above are represented in the application; this table is a working risk assessment, not evidence that every historical action is complete. Control presence does not prove that a failure mode has been eliminated. The ratings and action list have not yet been validated against a measured post-change period. Review occurrence and detection ratings using reported defects, customer feedback, and verification evidence; record an owner, due date, and residual score for each action.
+
+## FMEA Review Record
+
+For the next review, add: review date, evidence period, observed occurrences, action owner, due date, verification reference, and residual Severity × Occurrence × Detection. Prioritize any high-severity customer or billing risk even when the RPN is comparatively low.

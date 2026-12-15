@@ -2,6 +2,7 @@
 # Q09 Feature 3 – Module Tests: Billing Module
 
 import pytest
+import json
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -27,6 +28,34 @@ class TestGSTCalculation:
         gst = round(subtotal * GST_RATE / 100, 2)
         total = round(subtotal + gst, 2)
         assert total == subtotal + gst
+
+    def test_calculation_uses_saved_gst_settings(self, tmp_path, monkeypatch):
+        from app.config import Config
+
+        monkeypatch.setattr(Config, "SETTINGS_FILE", str(tmp_path / "settings.json"))
+        (tmp_path / "settings.json").write_text(json.dumps({"gst_enabled": True, "gst_rate": "12"}))
+        ok, order_id = create_order()
+        add_order_item(order_id, 1, 1)
+
+        success, bill = calculate_bill(order_id)
+
+        assert ok and success
+        assert bill["gst_rate"] == 12.0
+        assert bill["gst_amount"] == 21.6
+
+    def test_disabled_gst_is_zero(self, tmp_path, monkeypatch):
+        from app.config import Config
+
+        monkeypatch.setattr(Config, "SETTINGS_FILE", str(tmp_path / "settings.json"))
+        (tmp_path / "settings.json").write_text(json.dumps({"gst_enabled": False, "gst_rate": "12"}))
+        ok, order_id = create_order()
+        add_order_item(order_id, 1, 1)
+
+        success, bill = calculate_bill(order_id)
+
+        assert ok and success
+        assert bill["gst_rate"] == 0.0
+        assert bill["gst_amount"] == 0.0
 
 
 # ── Empty Order ────────────────────────────────────────────────────────────────

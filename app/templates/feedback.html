@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order Feedback · Spice Garden</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; background:#f4f7f5; color:#17251d; margin:0; padding:28px 16px; }
+    main { max-width:600px; margin:auto; background:white; padding:28px; border-radius:12px; box-shadow:0 5px 24px #183b2212; }
+    h1 { margin-top:0; color:#087443; } p { line-height:1.5; color:#526158; }
+    label { display:block; margin:16px 0 6px; font-weight:650; }
+    select, textarea { width:100%; padding:10px; border:1px solid #cbd5cf; border-radius:6px; font:inherit; box-sizing:border-box; }
+    button { margin-top:20px; padding:11px 18px; border:0; border-radius:6px; background:#087443; color:white; font-weight:700; cursor:pointer; }
+    .flash { background:#fff1f0; color:#9c2c20; padding:10px; border-radius:6px; }
+    fieldset.rating-field { border:0; padding:0; margin:16px 0; }
+    .rating-field legend { font-weight:650; margin-bottom:6px; }
+    .rating-stars { display:flex; gap:5px; }
+    .rating-stars input { position:absolute; opacity:0; width:1px; height:1px; }
+    .rating-stars label { margin:0; color:#b8c1bc; font-size:30px; line-height:1; cursor:pointer; transition:color .12s, transform .12s; }
+    .rating-stars label:hover, .rating-stars label.selected { color:#e6a700; transform:scale(1.08); }
+    .rating-stars input:focus-visible + label { outline:2px solid #087443; outline-offset:3px; border-radius:3px; }
+    #commentCount { font-size:12px; color:#68766e; text-align:right; }
+  </style>
+</head>
+<body><main>
+  {% if submitted %}
+    <h1>Thank you for your feedback</h1>
+    <p>Your response helps us improve order accuracy, billing, and service. One response is accepted per bill.</p>
+  {% else %}
+    <h1>How was your visit?</h1>
+    <p>Order #{{ order_id }} · Rate each item from 1 (poor) to 5 (excellent).</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      {% for field, title in [('overall_rating','Overall experience'), ('order_accuracy','Order accuracy'), ('billing_accuracy','Billing accuracy'), ('service_speed','Service speed')] %}
+        <fieldset class="rating-field">
+          <legend>{{ title }}</legend>
+          <div class="rating-stars" data-rating-group>
+            {% for rating in range(1, 6) %}
+              <input type="radio" id="{{ field }}-{{ rating }}" name="{{ field }}" value="{{ rating }}" required>
+              <label for="{{ field }}-{{ rating }}" title="{{ rating }} out of 5" aria-label="{{ rating }} out of 5">★</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+      <label for="issue_category">Was there an issue?</label>
+      <select id="issue_category" name="issue_category">
+        {% for category in issue_categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+      </select>
+      <label for="comment">Comment (optional)</label>
+      <textarea id="comment" name="comment" rows="4" maxlength="1000" placeholder="Tell us what went well or what we should improve"></textarea>
+      <div id="commentCount" aria-live="polite">0 / 1000</div>
+      <button id="feedbackSubmit" type="submit">Submit feedback</button>
+    </form>
+    <script>
+      document.querySelectorAll('[data-rating-group]').forEach(group => {
+        const inputs = group.querySelectorAll('input[type="radio"]');
+        const paint = () => {
+          const selected = Number(group.querySelector('input:checked')?.value || 0);
+          group.querySelectorAll('label').forEach(label => {
+            const rating = Number(label.htmlFor.split('-').pop());
+            label.classList.toggle('selected', rating <= selected);
+          });
+        };
+        inputs.forEach(input => input.addEventListener('change', paint));
+      });
+      const feedbackForm = document.querySelector('form');
+      const comment = document.getElementById('comment');
+      const commentCount = document.getElementById('commentCount');
+      comment?.addEventListener('input', () => { commentCount.textContent = `${comment.value.length} / 1000`; });
+      feedbackForm?.addEventListener('submit', () => {
+        const button = document.getElementById('feedbackSubmit');
+        button.disabled = true;
+        button.textContent = 'Submitting…';
+      });
+    </script>
+  {% endif %}
+</main></body></html>

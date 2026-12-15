@@ -11,7 +11,7 @@
 <div class="page-header">
   <div class="page-title">
     <h2>Defect Tracking & Quality Assurance</h2>
-    <p>Track, diagnose, and resolve defects across restaurant billing, orders, menus, and database subsystems.</p>
+    <p>Track, investigate, and verify defects. Demo examples are labeled and excluded from TQM metrics.</p>
   </div>
   <div class="page-actions">
     <button type="button" class="btn btn-primary" onclick="openAddBugModal()">
@@ -28,7 +28,7 @@
     <div class="stat-content">
       <div class="stat-label">Total Defects</div>
       <div class="stat-value">{{ total_count }}</div>
-      <div class="stat-trend neutral">All reported issues</div>
+      <div class="stat-trend neutral">{{ sample_count }} demo record(s) excluded</div>
     </div>
   </div>
 
@@ -64,15 +64,15 @@
 <div class="card">
   <div class="card-title">
     <span>Defect Register</span>
-    <form method="GET" action="{{ url_for('bugs.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap;">
-      <select name="module" class="form-select" style="width: 140px; padding: 6px 10px; font-size: 12px;" onchange="this.form.submit()">
+    <form id="bugFilterForm" method="GET" action="{{ url_for('bugs.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <select name="module" class="form-select" aria-label="Filter by module" style="width: 140px; padding: 6px 10px; font-size: 12px;">
         <option value="All" {% if selected_module == 'All' %}selected{% endif %}>All Modules</option>
         {% for m in modules %}
           <option value="{{ m }}" {% if selected_module == m %}selected{% endif %}>{{ m }}</option>
         {% endfor %}
       </select>
 
-      <select name="severity" class="form-select" style="width: 130px; padding: 6px 10px; font-size: 12px;" onchange="this.form.submit()">
+      <select name="severity" class="form-select" aria-label="Filter by severity" style="width: 130px; padding: 6px 10px; font-size: 12px;">
         <option value="All" {% if selected_severity == 'All' %}selected{% endif %}>All Severities</option>
         {% for s in severities %}
           <option value="{{ s }}" {% if selected_severity == s %}selected{% endif %}>{{ s }}</option>
@@ -81,13 +81,14 @@
 
       <div class="global-search" style="width: 200px; background-color: var(--bg-card);">
         <span>🔍</span>
-        <input type="text" name="q" value="{{ search_query }}" placeholder="Filter description, ID...">
+        <input id="bugSearchInput" type="search" name="q" value="{{ search_query }}" placeholder="Filter description, ID..." aria-label="Search defects">
       </div>
       <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
       {% if search_query or selected_module != 'All' or selected_severity != 'All' %}
         <a href="{{ url_for('bugs.index') }}" class="btn btn-secondary btn-sm">Clear</a>
       {% endif %}
     </form>
+    <span id="bugFilterCount" aria-live="polite" style="font-size:12px;color:var(--text-secondary);margin-left:auto;"></span>
   </div>
 
   <div class="table-responsive">
@@ -100,13 +101,13 @@
           <th>Severity</th>
           <th>Status</th>
           <th>Reported</th>
-          <th style="text-align: center;">Update Status</th>
+          <th style="text-align: center;">Status</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="bugRows">
         {% if bugs %}
           {% for b in bugs %}
-            <tr>
+            <tr class="bug-main-row" data-bug-id="{{ b.bug_id }}" data-module="{{ b.module|lower }}" data-severity="{{ b.severity|lower }}" data-search="{{ (b.bug_id ~ ' ' ~ b.module ~ ' ' ~ b.description)|lower }}">
               <td>
                 <span class="badge badge-secondary" style="font-family: monospace; font-weight: 700;">{{ b.bug_id }}</span>
               </td>
@@ -115,6 +116,7 @@
               </td>
               <td style="max-width: 320px;">
                 <div style="font-weight: 500; font-size: 13px;">{{ b.description }}</div>
+                {% if b.is_sample %}<span class="badge badge-secondary" title="Demo record excluded from project metrics">Sample data</span>{% endif %}
               </td>
               <td>
                 {% if b.severity == 'High' %}
@@ -140,13 +142,43 @@
                 {{ b.reported_at[:10] if b.reported_at else 'N/A' }}
               </td>
               <td style="text-align: center;">
+                {% if not b.is_sample %}
                 <form method="POST" action="{{ url_for('bugs.update_status', bug_id=b.bug_id) }}" style="display: inline-flex; gap: 4px;">
-                  <select name="status" class="form-select" style="width: 110px; padding: 4px 8px; font-size: 12px;" onchange="this.form.submit()">
+                  <select name="status" class="form-select" style="width: 110px; padding: 4px 8px; font-size: 12px;">
                     {% for s in statuses %}
                       <option value="{{ s }}" {% if b.status == s %}selected{% endif %}>{{ s }}</option>
                     {% endfor %}
                   </select>
+                  <button type="submit" class="btn btn-secondary btn-sm">Save</button>
                 </form>
+                {% else %}<span style="font-size:12px;color:var(--text-secondary);">Read-only demo</span>{% endif %}
+              </td>
+            </tr>
+            <tr class="bug-detail-row" data-bug-id="{{ b.bug_id }}">
+              <td colspan="7" style="padding: 6px 14px 12px;">
+                <details>
+                  <summary style="cursor:pointer; color:var(--primary); font-size:12px; font-weight:650;">Corrective action &amp; verification record</summary>
+                  {% if not b.is_sample %}<form method="POST" action="{{ url_for('bugs.update_actions', bug_id=b.bug_id) }}" style="display:grid; grid-template-columns:repeat(2,minmax(180px,1fr)); gap:10px; margin-top:12px;">
+                    {% for field, label, value in [
+                      ('impact','Customer / process impact',b.impact), ('owner','Action owner',b.owner),
+                      ('root_cause','Root cause',b.root_cause), ('corrective_action','Correction for this defect',b.corrective_action),
+                      ('preventive_action','Prevention to stop recurrence',b.preventive_action), ('verification_notes','Verification evidence',b.verification_notes),
+                      ('affected_version','Affected version',b.affected_version)
+                    ] %}
+                      <label style="font-size:12px;">{{ label }}
+                        <textarea name="{{ field }}" rows="2" maxlength="2000" class="form-control" {% if field in ['root_cause','corrective_action','preventive_action','verification_notes'] %}required{% endif %}>{{ value or '' }}</textarea>
+                      </label>
+                    {% endfor %}
+                    <div style="align-self:end;"><button type="submit" class="btn btn-secondary btn-sm">Save action record</button></div>
+                  </form>{% else %}<p style="font-size:12px;color:var(--text-secondary);">Starter example; not part of project defect analytics.</p>{% endif %}
+                  {% if history_by_bug.get(b.bug_id) %}
+                    <div style="margin-top:12px;font-size:12px;"><strong>Audit history</strong>
+                      <ul style="margin:4px 0;padding-left:20px;">
+                        {% for entry in history_by_bug.get(b.bug_id, []) %}<li>{{ entry.changed_at }} · {{ entry.changed_by or 'System' }} · {{ entry.note or (entry.old_status ~ ' → ' ~ entry.new_status) }}</li>{% endfor %}
+                      </ul>
+                    </div>
+                  {% endif %}
+                </details>
               </td>
             </tr>
           {% endfor %}
@@ -201,14 +233,7 @@
               {% endfor %}
             </select>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="status">Initial Status</label>
-            <select id="status" name="status" class="form-select">
-              {% for st in statuses %}
-                <option value="{{ st }}">{{ st }}</option>
-              {% endfor %}
-            </select>
-          </div>
+          <div class="form-group"><label class="form-label">Initial Status</label><div class="form-control" style="background:var(--bg-page);">Open (reported)</div></div>
         </div>
       </div>
       <div class="modal-footer">

@@ -3,6 +3,16 @@ from database.db import get_connection
 from quality.validator import validate_order_item, ValidationError
 from quality.error_logger import log_error, log_info
 
+ORDER_NOT_EDITABLE = "Order was not found, is no longer open, or has already been billed."
+
+
+def _get_editable_order(conn, order_id):
+    return conn.execute(
+        """SELECT o.id FROM orders o LEFT JOIN bills b ON b.order_id=o.id
+           WHERE o.id=? AND o.status='open' AND b.id IS NULL""",
+        (order_id,),
+    ).fetchone()
+
 
 def create_order(customer_id=None) -> tuple[bool, str | int]:
     """Create an empty order shell and return its ID."""
@@ -21,14 +31,27 @@ def create_order(customer_id=None) -> tuple[bool, str | int]:
         return False, "⚠️ Unable to create order."
 
 
-def add_order_item(order_id: int, menu_item_id: int, quantity, unit_price: float) -> tuple[bool, str]:
-    """Add a line item to an existing order."""
+def add_order_item(order_id: int, menu_item_id: int, quantity, unit_price: float | None = None) -> tuple[bool, str]:
+    """Add an item using the current server-side menu price.
+
+    `unit_price` remains accepted for older callers but is deliberately ignored.
+    """
     try:
         data = validate_order_item(menu_item_id, quantity)
     except ValidationError as ve:
         return False, str(ve)
     try:
         conn = get_connection()
+        if not _get_editable_order(conn, order_id):
+            conn.close()
+            return False, ORDER_NOT_EDITABLE
+        menu_item = conn.execute(
+            "SELECT price, available FROM menu_items WHERE id=?", (data["menu_item_id"],)
+        ).fetchone()
+        if not menu_item or not menu_item["available"]:
+            conn.close()
+            return False, "Selected menu item is not available."
+        authoritative_price = float(menu_item["price"])
         # Check if item already exists in order — update quantity instead
         existing = conn.execute(
             "SELECT id, quantity FROM order_items WHERE order_id=? AND menu_item_id=?",
@@ -43,7 +66,7 @@ def add_order_item(order_id: int, menu_item_id: int, quantity, unit_price: float
         else:
             conn.execute(
                 "INSERT INTO order_items (order_id, menu_item_id, quantity, unit_price) VALUES (?,?,?,?)",
-                (order_id, data["menu_item_id"], data["quantity"], unit_price),
+                (order_id, data["menu_item_id"], data["quantity"], authoritative_price),
             )
         conn.commit()
         conn.close()
@@ -53,16 +76,72 @@ def add_order_item(order_id: int, menu_item_id: int, quantity, unit_price: float
         return False, "⚠️ Unable to add item."
 
 
-def remove_order_item(order_item_id: int) -> tuple[bool, str]:
+def remove_order_item(order_item_id: int, order_id: int | None = None) -> tuple[bool, str]:
     try:
         conn = get_connection()
-        conn.execute("DELETE FROM order_items WHERE id=?", (order_item_id,))
+        params = [order_item_id]
+        order_filter = ""
+        if order_id is not None:
+            order_filter = " AND oi.order_id=?"
+            params.append(order_id)
+        item = conn.execute(
+            """SELECT oi.id, oi.order_id FROM order_items oi
+               JOIN orders o ON o.id=oi.order_id LEFT JOIN bills b ON b.order_id=o.id
+               WHERE oi.id=? AND o.status='open' AND b.id IS NULL""" + order_filter,
+            params,
+        ).fetchone()
+        if not item:
+            conn.close()
+            return False, ORDER_NOT_EDITABLE
+        conn.execute("DELETE FROM order_items WHERE id=? AND order_id=?", (order_item_id, item["order_id"]))
         conn.commit()
         conn.close()
         return True, "✅ Item removed."
     except Exception as e:
         log_error("Order", "Failed to remove order item", str(e))
         return False, "⚠️ Unable to remove item."
+
+
+def decrement_order_item(order_id: int, order_item_id: int) -> tuple[bool, str]:
+    """Decrease an item only when it belongs to an open, unbilled order."""
+    try:
+        conn = get_connection()
+        if not _get_editable_order(conn, order_id):
+            conn.close()
+            return False, ORDER_NOT_EDITABLE
+        row = conn.execute(
+            "SELECT quantity FROM order_items WHERE id=? AND order_id=?",
+            (order_item_id, order_id),
+        ).fetchone()
+        if not row:
+            conn.close()
+            return False, "Order item was not found in this order."
+        if row["quantity"] > 1:
+            conn.execute("UPDATE order_items SET quantity=quantity-1 WHERE id=? AND order_id=?", (order_item_id, order_id))
+        else:
+            conn.execute("DELETE FROM order_items WHERE id=? AND order_id=?", (order_item_id, order_id))
+        conn.commit()
+        conn.close()
+        return True, "Order quantity updated."
+    except Exception as e:
+        log_error("Order", "Failed to decrement order item", str(e))
+        return False, "⚠️ Unable to update order quantity."
+
+
+def clear_order_items(order_id: int) -> tuple[bool, str]:
+    """Clear an order only while it is open and has not been billed."""
+    try:
+        conn = get_connection()
+        if not _get_editable_order(conn, order_id):
+            conn.close()
+            return False, ORDER_NOT_EDITABLE
+        conn.execute("DELETE FROM order_items WHERE order_id=?", (order_id,))
+        conn.commit()
+        conn.close()
+        return True, "Order items cleared."
+    except Exception as e:
+        log_error("Order", "Failed to clear order items", str(e))
+        return False, "⚠️ Unable to clear order items."
 
 
 def get_order_items(order_id: int) -> list[dict]:
@@ -121,6 +200,9 @@ def delete_order(order_id: int) -> tuple[bool, str]:
     """Delete an open order and its items."""
     try:
         conn = get_connection()
+        if not _get_editable_order(conn, order_id):
+            conn.close()
+            return False, ORDER_NOT_EDITABLE
         conn.execute("DELETE FROM order_items WHERE order_id=?", (order_id,))
         conn.execute("DELETE FROM orders WHERE id=?", (order_id,))
         conn.commit()

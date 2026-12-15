@@ -31,6 +31,14 @@
       <div class="stat-trend neutral">Goal Q09 Register</div>
     </div>
   </div>
+  <div class="stat-card">
+    <div class="stat-icon warning">🚚</div>
+    <div class="stat-content">
+      <div class="stat-label">Supplier Voice</div>
+      <div class="stat-value">{% if supplier_voice.avg_rating is not none %}{{ supplier_voice.avg_rating }} / 5{% else %}No data{% endif %}</div>
+      <div class="stat-trend neutral">{{ supplier_voice.responses }} response(s) · <a href="{{ url_for('supplier_portal.review') }}">Review themes</a></div>
+    </div>
+  </div>
 
   <div class="stat-card">
     <div class="stat-icon success">✅</div>
@@ -54,36 +62,44 @@
     <div class="stat-icon info">⏱️</div>
     <div class="stat-content">
       <div class="stat-label">Avg. Resolution Time</div>
-      <div class="stat-value">3.6 days</div>
-      <div class="stat-trend positive">↘ -40% resolution time</div>
+      <div class="stat-value">{% if average_resolution_days is not none %}{{ average_resolution_days }} days{% else %}No data{% endif %}</div>
+      <div class="stat-trend neutral">{{ resolution_sample_size }} dated resolution(s)</div>
     </div>
   </div>
 
   <div class="stat-card">
     <div class="stat-icon warning">🛡️</div>
     <div class="stat-content">
-      <div class="stat-label">Poka-Yoke Mitigations</div>
-      <div class="stat-value">6 Controls</div>
-      <div class="stat-trend positive">100% test verified</div>
+      <div class="stat-label">Complete Action Records</div>
+      <div class="stat-value">{{ action_count }}</div>
+      <div class="stat-trend neutral">Cause, correction, prevention, and verification recorded</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon info">💬</div>
+    <div class="stat-content">
+      <div class="stat-label">Customer Feedback</div>
+      <div class="stat-value">{% if feedback.average_rating is not none %}{{ feedback.average_rating }} / 5{% else %}No data{% endif %}</div>
+      <div class="stat-trend neutral">{{ feedback.responses }} response(s){% if feedback.response_rate is not none %} · {{ feedback.response_rate }}% response rate{% else %} · No billed orders yet{% endif %}{% if feedback.issue_rate is not none %} · {{ feedback.issue_rate }}% reported an issue{% endif %}</div>
     </div>
   </div>
 </div>
 
 <!-- TQM Tab Navigation -->
 <div class="card" style="padding: 10px 16px; margin-bottom: 20px;">
-  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-    <button type="button" class="btn btn-secondary tab-btn active" onclick="switchTqmTab('overview', this)">📊 Overview</button>
-    <button type="button" class="btn btn-secondary tab-btn" onclick="switchTqmTab('pareto', this)">📈 Pareto Analysis</button>
-    <button type="button" class="btn btn-secondary tab-btn" onclick="switchTqmTab('fishbone', this)">🐟 Fishbone (Ishikawa)</button>
-    <button type="button" class="btn btn-secondary tab-btn" onclick="switchTqmTab('fmea', this)">⚠️ FMEA Matrix</button>
-    <button type="button" class="btn btn-secondary tab-btn" onclick="switchTqmTab('sipoc', this)">📋 SIPOC Process</button>
-    <button type="button" class="btn btn-secondary tab-btn" onclick="switchTqmTab('pdca', this)">🔄 PDCA Cycle</button>
-    <button type="button" class="btn btn-secondary tab-btn" onclick="switchTqmTab('ctq', this)">🎯 CTQ Analysis</button>
+  <div role="tablist" aria-label="TQM report sections" style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-overview" data-tqm-tab class="btn btn-secondary tab-btn active" onclick="switchTqmTab('overview', this)">📊 Overview</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-pareto" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('pareto', this)">📈 Pareto Analysis</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-fishbone" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('fishbone', this)">🐟 Fishbone (Ishikawa)</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-fmea" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('fmea', this)">⚠️ FMEA Matrix</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-sipoc" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('sipoc', this)">📋 SIPOC Process</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-pdca" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('pdca', this)">🔄 PDCA Cycle</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-ctq" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('ctq', this)">🎯 CTQ Analysis</button>
   </div>
 </div>
 
 <!-- ── Tab 1: Overview ──────────────────────────────────────────────────────── -->
-<div id="tab-overview" class="tqm-tab-content active">
+<div id="tab-overview" role="tabpanel" aria-label="Overview" tabindex="0" class="tqm-tab-content active">
   <div class="grid-3col" style="margin-bottom: 20px;">
     <!-- Defect by Module Chart -->
     <div class="card" style="margin-bottom: 0;">
@@ -161,73 +177,29 @@
     <div class="card">
       <div class="card-title">🐟 Top Root Causes (Ishikawa Summary)</div>
       <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
-        Major drivers contributing to defects before Poka-Yoke mistake proofing was introduced.
+        Root causes recorded in corrective-action records for reported project defects.
       </p>
 
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <div>
-          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-            <span>Inadequate Input Validation (Negative Prices, Blank Inputs)</span>
-            <strong>8 defects (32%)</strong>
-          </div>
-          <div style="background: var(--bg-card-alt); border-radius: 6px; height: 8px; overflow: hidden;">
-            <div style="background: var(--primary); width: 32%; height: 100%;"></div>
-          </div>
-        </div>
-
-        <div>
-          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-            <span>Incorrect Business Logic (Tax Rounding & Totals)</span>
-            <strong>6 defects (24%)</strong>
-          </div>
-          <div style="background: var(--bg-card-alt); border-radius: 6px; height: 8px; overflow: hidden;">
-            <div style="background: #0284C7; width: 24%; height: 100%;"></div>
-          </div>
-        </div>
-
-        <div>
-          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-            <span>Missing Error Handling / Unexpected Exceptions</span>
-            <strong>5 defects (20%)</strong>
-          </div>
-          <div style="background: var(--bg-card-alt); border-radius: 6px; height: 8px; overflow: hidden;">
-            <div style="background: var(--warning); width: 20%; height: 100%;"></div>
-          </div>
-        </div>
-
-        <div>
-          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-            <span>Database Integrity & Duplicate Records</span>
-            <strong>4 defects (16%)</strong>
-          </div>
-          <div style="background: var(--bg-card-alt); border-radius: 6px; height: 8px; overflow: hidden;">
-            <div style="background: #7C3AED; width: 16%; height: 100%;"></div>
-          </div>
-        </div>
-
-        <div>
-          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-            <span>UI Synchronization / Stale State</span>
-            <strong>2 defects (8%)</strong>
-          </div>
-          <div style="background: var(--bg-card-alt); border-radius: 6px; height: 8px; overflow: hidden;">
-            <div style="background: #E11D48; width: 8%; height: 100%;"></div>
-          </div>
-        </div>
-      </div>
+      {% if root_causes %}
+        <ul style="margin:0; padding-left:20px; color:var(--text-primary); font-size:13px;">
+          {% for cause in root_causes %}<li style="margin:8px 0;">{{ cause.root_cause }} <strong>({{ cause.count }})</strong></li>{% endfor %}
+        </ul>
+      {% else %}
+        <p style="font-size:13px; color:var(--text-secondary);">No root-cause records yet. Save causes in the defect register to build this summary.</p>
+      {% endif %}
     </div>
   </div>
 </div>
 
 <!-- ── Tab 2: Pareto 80/20 Analysis ─────────────────────────────────────────── -->
-<div id="tab-pareto" class="tqm-tab-content" style="display: none;">
+<div id="tab-pareto" role="tabpanel" aria-label="Pareto analysis" tabindex="0" class="tqm-tab-content" style="display: none;">
   <div class="card">
     <div class="card-title">
       <span>📊 Pareto 80/20 Cumulative Defect Analysis</span>
-      <span class="badge badge-success">80% Impact Rule</span>
+      <span class="badge badge-secondary">Observed defect register</span>
     </div>
     <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
-      Pareto analysis indicates that approximately 80% of quality issues originate from 20% of application modules — predominantly <strong>Billing & Input Validation</strong>. Addressing these critical subsystems yielded maximum quality gains.
+      Counts are calculated from reported project defects only; starter examples are excluded. Use the leading category to choose the next improvement action and measure again after the change.
     </p>
 
     <div style="height: 360px; position: relative; margin-bottom: 20px;">
@@ -235,20 +207,20 @@
     </div>
 
     <div style="background: var(--bg-card-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-size: 13px;">
-      <strong>Key Takeaway:</strong> Poka-Yoke validations in <code>quality/validator.py</code> directly eliminated 100% of negative pricing and blank required field defects at the point of entry before reaching SQLite.
+      <strong>Interpretation:</strong> A Pareto chart helps select a focus area. It does not by itself prove that a control eliminated defects; record a baseline and follow-up period for that conclusion.
     </div>
   </div>
 </div>
 
 <!-- ── Tab 3: Fishbone Ishikawa Diagram ────────────────────────────────────── -->
-<div id="tab-fishbone" class="tqm-tab-content" style="display: none;">
+<div id="tab-fishbone" role="tabpanel" aria-label="Fishbone analysis" tabindex="0" class="tqm-tab-content" style="display: none;">
   <div class="card">
     <div class="card-title">
       <span>🐟 Fishbone (Cause-and-Effect / Ishikawa) Diagram</span>
       <span class="badge badge-primary">Root Cause Taxonomy</span>
     </div>
     <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 20px;">
-      Systematic root cause categorization examining factors that caused billing errors, crashes, and defects.
+      Potential cause categories for investigation. Confirm causes with staff and defect evidence before treating them as findings.
     </p>
 
     <div class="grid-2col" style="gap: 16px;">
@@ -292,14 +264,14 @@
 </div>
 
 <!-- ── Tab 4: FMEA Matrix ───────────────────────────────────────────────────── -->
-<div id="tab-fmea" class="tqm-tab-content" style="display: none;">
+<div id="tab-fmea" role="tabpanel" aria-label="FMEA matrix" tabindex="0" class="tqm-tab-content" style="display: none;">
   <div class="card">
     <div class="card-title">
       <span>⚠️ Failure Mode and Effects Analysis (FMEA)</span>
       <span class="badge badge-warning">Risk Priority Number (RPN)</span>
     </div>
     <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
-      RPN is calculated as <code>Severity (1–10) &times; Occurrence (1–10) &times; Detection (1–10)</code>. Failure modes with high RPNs received prioritized Poka-Yoke defenses.
+      RPN is calculated as <code>Severity (1–10) &times; Occurrence (1–10) &times; Detection (1–10)</code>. These are initial qualitative estimates; review them against actual defect and feedback evidence.
     </p>
 
     <div class="table-responsive">
@@ -329,7 +301,7 @@
             <td style="text-align: center;">5</td>
             <td style="text-align: center;"><span class="badge badge-danger">270</span></td>
             <td>Backend <code>calculate_bill()</code> with server-enforced 5% rate</td>
-            <td><span class="badge badge-success">Mitigated</span></td>
+            <td><span class="badge badge-secondary">Control present; outcome unmeasured</span></td>
           </tr>
           <tr>
             <td><strong>FMEA-02</strong></td>
@@ -341,7 +313,7 @@
             <td style="text-align: center;">4</td>
             <td style="text-align: center;"><span class="badge badge-warning">160</span></td>
             <td>SQLite <code>ON CONFLICT(order_id)</code> upsert idempotency guard</td>
-            <td><span class="badge badge-success">Mitigated</span></td>
+            <td><span class="badge badge-secondary">Control present; outcome unmeasured</span></td>
           </tr>
           <tr>
             <td><strong>FMEA-03</strong></td>
@@ -353,7 +325,7 @@
             <td style="text-align: center;">5</td>
             <td style="text-align: center;"><span class="badge badge-warning">140</span></td>
             <td>Poka-Yoke <code>validate_price()</code> positive float assertion</td>
-            <td><span class="badge badge-success">Mitigated</span></td>
+            <td><span class="badge badge-secondary">Control present; outcome unmeasured</span></td>
           </tr>
           <tr>
             <td><strong>FMEA-04</strong></td>
@@ -365,7 +337,7 @@
             <td style="text-align: center;">4</td>
             <td style="text-align: center;"><span class="badge badge-info">96</span></td>
             <td>Fallback default dictionary & try/except file loader</td>
-            <td><span class="badge badge-success">Mitigated</span></td>
+            <td><span class="badge badge-secondary">Control present; outcome unmeasured</span></td>
           </tr>
           <tr>
             <td><strong>FMEA-05</strong></td>
@@ -377,7 +349,7 @@
             <td style="text-align: center;">3</td>
             <td style="text-align: center;"><span class="badge badge-secondary">60</span></td>
             <td>Regex validation <code>validate_phone()</code> and required attributes</td>
-            <td><span class="badge badge-success">Mitigated</span></td>
+            <td><span class="badge badge-secondary">Control present; outcome unmeasured</span></td>
           </tr>
         </tbody>
       </table>
@@ -386,7 +358,7 @@
 </div>
 
 <!-- ── Tab 5: SIPOC Process Mapping ────────────────────────────────────────── -->
-<div id="tab-sipoc" class="tqm-tab-content" style="display: none;">
+<div id="tab-sipoc" role="tabpanel" aria-label="SIPOC process" tabindex="0" class="tqm-tab-content" style="display: none;">
   <div class="card">
     <div class="card-title">
       <span>📋 SIPOC High-Level Process Mapping</span>
@@ -452,14 +424,14 @@
 </div>
 
 <!-- ── Tab 6: PDCA Continuous Improvement ───────────────────────────────────── -->
-<div id="tab-pdca" class="tqm-tab-content" style="display: none;">
+<div id="tab-pdca" role="tabpanel" aria-label="PDCA cycle" tabindex="0" class="tqm-tab-content" style="display: none;">
   <div class="card">
     <div class="card-title">
       <span>🔄 Plan-Do-Check-Act (PDCA) Kaizen Cycles</span>
-      <span class="badge badge-success">73% Defect Reduction</span>
+      <span class="badge badge-secondary">Use recorded trends; no verified baseline yet</span>
     </div>
     <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
-      Four completed Kaizen cycles demonstrate continuous, verifiable quality enhancement over the system lifecycle.
+      Use this cycle to record the baseline, action, measurement period, sample size, and evidence. Historical examples below are illustrative until linked to recorded data.
     </p>
 
     <div class="table-responsive">
@@ -481,9 +453,9 @@
             <td>Eliminate billing tax math errors</td>
             <td>Audit calculation functions and GST edge cases</td>
             <td>Refactor <code>calculate_bill()</code> with standard 5% GST and rounding</td>
-            <td>Write 20 automated unit test cases in pytest</td>
+            <td>Add regression tests for calculation boundaries</td>
             <td>Deploy backend validation enforcement</td>
-            <td><span class="badge badge-success">100% Accurate</span></td>
+            <td><span class="badge badge-secondary">Measure before and after</span></td>
           </tr>
           <tr>
             <td><strong>PDCA-02</strong></td>
@@ -492,7 +464,7 @@
             <td>Implement Poka-Yoke <code>validate_price()</code></td>
             <td>Unit test zero, negative, and invalid float prices</td>
             <td>Block form submit & flash toast on negative inputs</td>
-            <td><span class="badge badge-success">Zero Defects</span></td>
+            <td><span class="badge badge-secondary">Measure after action</span></td>
           </tr>
           <tr>
             <td><strong>PDCA-03</strong></td>
@@ -501,7 +473,7 @@
             <td>Add unique SQL constraint & upsert logic</td>
             <td>Stress test rapid concurrent bill generations</td>
             <td>Disable button on submit & verify idempotency</td>
-            <td><span class="badge badge-success">Resolved</span></td>
+            <td><span class="badge badge-secondary">Record evidence</span></td>
           </tr>
           <tr>
             <td><strong>PDCA-04</strong></td>
@@ -510,7 +482,7 @@
             <td>Create <code>quality/error_logger.py</code> module</td>
             <td>Inspect log records on live transactions</td>
             <td>Integrate error viewer into UI top bar & routes</td>
-            <td><span class="badge badge-success">Active & Monitored</span></td>
+            <td><span class="badge badge-secondary">Record review evidence</span></td>
           </tr>
         </tbody>
       </table>
@@ -519,14 +491,14 @@
 </div>
 
 <!-- ── Tab 7: CTQ Parameters ────────────────────────────────────────────────── -->
-<div id="tab-ctq" class="tqm-tab-content" style="display: none;">
+<div id="tab-ctq" role="tabpanel" aria-label="CTQ analysis" tabindex="0" class="tqm-tab-content" style="display: none;">
   <div class="card">
     <div class="card-title">
       <span>🎯 Critical to Quality (CTQ) Parameters</span>
       <span class="badge badge-primary">Customer & Business Specs</span>
     </div>
     <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
-      Key quality characteristics demanded by users and verified against quantitative tolerance limits.
+      Targets define what should be measured. Current observations and sample sizes appear only when data has been recorded.
     </p>
 
     <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -535,7 +507,7 @@
           <div style="font-weight: 700; color: var(--text-primary); font-size: 14px;">1. Billing Mathematical Precision</div>
           <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Subtotal + 5% GST (2.5% CGST + 2.5% SGST) must match to exact paise (&plusmn;₹0.00 tolerance).</p>
         </div>
-        <span class="badge badge-success">100% Compliant</span>
+        <span class="badge badge-secondary">Target: zero bill calculation errors</span>
       </div>
 
       <div style="background: var(--bg-card-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; justify-content: space-between; align-items: center;">
@@ -543,7 +515,7 @@
           <div style="font-weight: 700; color: var(--text-primary); font-size: 14px;">2. Zero Unhandled Crashes</div>
           <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">All database queries, file I/O, and HTTP requests encapsulated in robust exception handling.</p>
         </div>
-        <span class="badge badge-success">Zero Fatal Crashes</span>
+        <span class="badge badge-secondary">Measure: unhandled errors per period</span>
       </div>
 
       <div style="background: var(--bg-card-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; justify-content: space-between; align-items: center;">
@@ -551,15 +523,15 @@
           <div style="font-weight: 700; color: var(--text-primary); font-size: 14px;">3. Poka-Yoke Input Mistake Proofing</div>
           <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Negative dish prices, empty orders, invalid 10-digit phones, and duplicate IDs rejected at source.</p>
         </div>
-        <span class="badge badge-success">100% Guarded</span>
+        <span class="badge badge-secondary">Control exists; monitor escapes</span>
       </div>
 
       <div style="background: var(--bg-card-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; justify-content: space-between; align-items: center;">
         <div>
           <div style="font-weight: 700; color: var(--text-primary); font-size: 14px;">4. Comprehensive Test Coverage</div>
-          <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">All 81 unit tests passing with pytest across billing, orders, customers, menu, and quality modules.</p>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Run the project test suite and record the date, passed count, and total count at each release.</p>
         </div>
-        <span class="badge badge-success">81/81 Tests Passing</span>
+        <span class="badge badge-secondary">No live CI result recorded</span>
       </div>
     </div>
   </div>
@@ -584,6 +556,9 @@
       btnEl.classList.remove('btn-secondary');
       btnEl.classList.add('btn-primary');
     }
+    document.querySelectorAll('[data-tqm-tab]').forEach(tab => {
+      tab.setAttribute('aria-selected', String(tab === btnEl));
+    });
 
     if (tabKey === 'pareto' && window.renderFullPareto) {
       window.renderFullPareto();
@@ -614,6 +589,11 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
+          onClick: (_event, elements) => {
+            if (!elements.length) return;
+            const module = Object.keys(modSummary)[elements[0].index];
+            window.location.href = "{{ url_for('bugs.index') }}?module=" + encodeURIComponent(module);
+          },
           scales: {
             y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
             x: { grid: { display: false } }

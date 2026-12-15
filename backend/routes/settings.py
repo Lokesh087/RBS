@@ -3,7 +3,7 @@ import json
 import os
 import shutil
 from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
-from app import login_required
+from app import login_required, roles_required
 from app.config import Config
 from database.db import DB_PATH
 from quality.error_logger import log_info, log_error
@@ -47,6 +47,7 @@ def get_settings_dict():
 
 @settings_bp.route("")
 @login_required
+@roles_required("developer", "owner", "manager")
 def index():
     settings = get_settings_dict()
     return render_template("settings.html", settings=settings)
@@ -54,6 +55,7 @@ def index():
 
 @settings_bp.route("/save", methods=["POST"])
 @login_required
+@roles_required("developer", "owner", "manager")
 def save():
     new_data = get_settings_dict()
     for field in [
@@ -81,6 +83,7 @@ def save():
 
 @settings_bp.route("/backup")
 @login_required
+@roles_required("developer", "owner")
 def download_backup():
     try:
         import datetime
@@ -94,6 +97,7 @@ def download_backup():
 
 @settings_bp.route("/restore", methods=["POST"])
 @login_required
+@roles_required("developer", "owner")
 def upload_restore():
     if "backup_file" not in request.files:
         flash("No file uploaded.", "danger")

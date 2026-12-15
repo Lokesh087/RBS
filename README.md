@@ -472,7 +472,7 @@ feat: initial CRUD modules (menu, orders, billing, customers)
 
 ## 📊 TQM Planning Workbook
 
-See [RBS_TQM_Stakeholder_FMEA_HOQ.xlsx](RBS_TQM_Stakeholder_FMEA_HOQ.xlsx) for the editable stakeholder register, module- and process-linked FMEA with formula-calculated initial and residual RPN fields, House of Quality, scoring rubric, and source notes. FMEA scores and House of Quality importance weights are proposed workshop inputs; they are not measured defect rates or survey results. Validate them with process owners and actual evidence before using them as approved targets.
+See [RBS_TQM_Stakeholder_FMEA_HOQ.xlsx](RBS_TQM_Stakeholder_FMEA_HOQ.xlsx) for the 13-tab project workbook: stakeholder requirements, role and module catalogues, workflows, database map, CTQ/KPI register, security/Poka-Yoke controls, formula-calculated FMEA RPNs, House of Quality, improvement roadmap, scoring sources, and two formula-driven charts. FMEA scores and House of Quality importance weights are proposed workshop inputs; they are not measured defect rates or survey results. Validate them with process owners and actual evidence before using them as approved targets.
 
 ---
 

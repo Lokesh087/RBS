@@ -95,6 +95,7 @@
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-sipoc" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('sipoc', this)">📋 SIPOC Process</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-pdca" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('pdca', this)">🔄 PDCA Cycle</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-ctq" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('ctq', this)">🎯 CTQ Analysis</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-hoq" data-tqm-tab class="btn btn-secondary tab-btn" onclick="switchTqmTab('hoq', this)">🏠 House of Quality</button>
   </div>
 </div>
 
@@ -536,6 +537,80 @@
     </div>
   </div>
 </div>
+
+<!-- ── House of Quality: stakeholder WHATs to technical HOWs ─────────────── -->
+<div id="tab-hoq" role="tabpanel" aria-label="House of Quality" tabindex="0" class="tqm-tab-content" style="display: none;">
+  <div class="card">
+    <div class="card-title">
+      <span>🏠 House of Quality · 12 stakeholder needs → 10 RBS modules</span>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('quality.download_hoq_workbook') }}">Download synced workbook</a>
+    </div>
+    <p style="color:var(--text-secondary);font-size:13px;line-height:1.6;">
+      Draft ratings below are mapped from FR-01–FR-12, process groups and module allocation. They are not survey findings.
+      Importance is 1–5; module relationships are 9 (strong), 3 (medium), 1 (weak), or 0 (none).
+      Edit the yellow cells after reviewing stakeholder evidence. Priorities update as you change the matrix and save to this project database.
+    </p>
+    <div style="background:var(--bg-card-alt);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin:14px 0;font-size:13px;">
+      <strong>Current evidence check:</strong> {{ customer_feedback_count }} guest feedback response(s) and {{ supplier_voice.responses or 0 }} supplier response(s).
+      {% if customer_feedback_count == 0 and not supplier_voice.responses %}
+        No live guest or supplier ratings are recorded yet. Use the project-derived scores as a workshop draft, then validate them through guest/supplier feedback and staff interviews.
+      {% else %}
+        Use the live feedback shown in the quality dashboard to review these draft scores before presenting them as team-approved priorities.
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Live module priority preview <span class="badge badge-primary">Σ importance × relationship</span></div>
+    <div style="height:360px;position:relative;"><canvas id="hoqPriorityChart" aria-label="House of Quality module priority ranking" role="img"></canvas></div>
+    <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 0;">This ranking changes when you edit the matrix. It is a planning priority, not a measured quality result.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Review or update the matrix</div>
+    <p style="font-size:12px;color:var(--text-secondary);">Use 0 only after deciding that a module has no direct relationship to that need. The final column says what evidence can validate each draft rating.</p>
+    <form id="hoqMatrixForm" method="post" action="{{ url_for('quality.save_hoq') }}">
+      <input type="hidden" name="csrf_token" value="{{ hoq_csrf_token }}">
+      <div class="table-responsive" style="max-height:70vh;overflow:auto;">
+        <table class="data-table" style="min-width:1900px;">
+          <thead>
+            <tr>
+              <th>ID</th><th>Stakeholder need · WHAT</th><th>Importance 1–5</th>
+              {% for module_id, module_name in hoq_modules %}<th>{{ module_name }}<br><small>{{ module_id }}</small></th>{% endfor %}
+              <th>Evidence to collect / review</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for voice in hoq_voices %}
+            <tr>
+              <td><strong>{{ voice.id }}</strong></td>
+              <td style="min-width:260px;white-space:normal;">{{ voice.voice }}</td>
+              <td>
+                <select class="hoq-input" name="importance_{{ voice.id }}" aria-label="Importance for {{ voice.id }}" style="min-width:85px;background:#fff4ce;">
+                  {% for value in [1,2,3,4,5] %}<option value="{{ value }}" {% if hoq_importance[voice.id] == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+                </select>
+              </td>
+              {% for module_id, module_name in hoq_modules %}
+              <td>
+                <select class="hoq-input" name="rel_{{ voice.id }}_{{ module_id }}" aria-label="{{ voice.id }} relationship to {{ module_name }}" style="min-width:75px;background:#fff4ce;">
+                  {% for value in [0,1,3,9] %}<option value="{{ value }}" {% if hoq_relationships[voice.id][module_id] == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+                </select>
+              </td>
+              {% endfor %}
+              <td style="min-width:340px;white-space:normal;font-size:12px;">{{ voice.evidence }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;">
+        <button type="submit" class="btn btn-primary">Save ratings and priorities</button>
+        <a class="btn btn-secondary" href="{{ url_for('quality.download_hoq_workbook') }}">Download Excel with saved ratings</a>
+        <span style="font-size:12px;color:var(--text-secondary);">Only authorized quality roles can edit this workshop matrix.</span>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -570,6 +645,37 @@
     const paretoLabels = {{ pareto_labels_json|safe }};
     const paretoCounts = {{ pareto_counts_json|safe }};
     const paretoCumPct = {{ pareto_cum_pct_json|safe }};
+    const initialTab = {{ active_tab|tojson }};
+    if (initialTab !== 'overview') {
+      const tabButton = Array.from(document.querySelectorAll('[data-tqm-tab]'))
+        .find(button => button.getAttribute('aria-controls') === 'tab-' + initialTab);
+      if (tabButton) switchTqmTab(initialTab, tabButton);
+    }
+
+    const hoqForm = document.getElementById('hoqMatrixForm');
+    const hoqCanvas = document.getElementById('hoqPriorityChart');
+    if (hoqForm && hoqCanvas && window.Chart) {
+      const hoqLabels = {{ hoq_modules|map(attribute=1)|list|tojson }};
+      const hoqModuleIds = {{ hoq_modules|map(attribute=0)|list|tojson }};
+      const hoqVoiceIds = {{ hoq_voices|map(attribute='id')|list|tojson }};
+      const chart = new Chart(hoqCanvas, {
+        type: 'bar',
+        data: { labels: hoqLabels, datasets: [{ label: 'Weighted priority', data: {{ hoq_priorities_json|safe }}, backgroundColor: '#147D77', borderRadius: 6 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, title: { display: true, text: 'Importance × relationship total' } } } }
+      });
+      function recalculateHoqPreview() {
+        const totals = hoqModuleIds.map(moduleId => hoqVoiceIds.reduce((sum, voiceId) => {
+          const importance = Number(hoqForm.elements['importance_' + voiceId].value);
+          const relationship = Number(hoqForm.elements['rel_' + voiceId + '_' + moduleId].value);
+          return sum + importance * relationship;
+        }, 0));
+        chart.data.datasets[0].data = totals;
+        chart.update();
+      }
+      hoqForm.querySelectorAll('.hoq-input').forEach(input => input.addEventListener('change', recalculateHoqPreview));
+    }
 
     // 1. Module Bar Chart
     const ctxMod = document.getElementById('moduleChart');

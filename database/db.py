@@ -173,6 +173,24 @@ def _seed_defaults(conn):
         )
 
     _seed_voc_portal_accounts(conn)
+    _seed_house_of_quality(conn)
+
+
+def _seed_house_of_quality(conn):
+    """Install draft HOQ inputs once; later team edits must be preserved."""
+    from quality.house_of_quality import MODULES, RELATIONSHIPS, VOICES
+
+    for voice in VOICES:
+        conn.execute(
+            "INSERT OR IGNORE INTO hoq_voice_importance (voice_id, importance) VALUES (?, ?)",
+            (voice["id"], voice["importance"]),
+        )
+        for (module_id, _), score in zip(MODULES, RELATIONSHIPS[voice["id"]]):
+            conn.execute(
+                """INSERT OR IGNORE INTO hoq_relationships (voice_id, module_id, score)
+                   VALUES (?, ?, ?)""",
+                (voice["id"], module_id, score),
+            )
 
 
 def _seed_voc_portal_accounts(conn):

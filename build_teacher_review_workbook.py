@@ -2,6 +2,8 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.formatting.rule import ColorScaleRule
+from openpyxl.worksheet.datavalidation import DataValidation
+from quality.house_of_quality import MODULES, RELATIONSHIPS, VOICES
 
 OUT=Path(r'C:\Users\lokes\Downloads\RBS\RBS_TQM_Teacher_Review_Workbook.xlsx')
 wb=Workbook(); main=wb.active; main.title='Stakeholder & FMEA'; hoq=wb.create_sheet('House of Quality')
@@ -68,27 +70,24 @@ callout(main,24,'FMEA input guidance: S=impact severity, O=likelihood/frequency,
 main.merge_cells('A25:V25');main['A25']='Source basis: RBS repository README.md, docs/CTQ.md, docs/SIPOC.md, docs/FMEA.md, database/schema.sql and application modules. The 18 process-level failure modes are review prompts; add your observations, owners, actions and evidence.';main['A25'].alignment=Alignment(wrap_text=True,vertical='center');main['A25'].font=Font(italic=True,color=gray);main.row_dimensions[25].height=42
 main['A26']='Workbook map: ';main['A26'].hyperlink="#'House of Quality'!A1";main['A26'].font=Font(color='0563C1',underline='single')
 
-title(hoq,'House of Quality | 12 Stakeholder Voices to RBS Technical Modules',13)
-callout(hoq,2,'The 12 WHAT rows are the stakeholder requirements from the combined worksheet. Enter importance (1–5) and relationship weights (9 strong, 3 medium, 1 weak, 0 none) with your project team. Formula priorities remain blank until every importance and module relationship has an input.',13,54)
-hoq.merge_cells('A3:M3');hoq['A3']='← Back to the combined Stakeholder & FMEA worksheet';hoq['A3'].hyperlink="#'Stakeholder & FMEA'!A1";hoq['A3'].font=Font(color='0563C1',underline='single',bold=True);hoq.row_dimensions[3].height=23
-modules=['Order capture','Menu / pricing','Billing / tax','Customer feedback','Inventory','Supplier feedback','Defect / CAPA','Account / access','Quality reports','Reliability / recovery']
-hh=['ID','Stakeholder voice / WHAT','Importance (1–5) • team input',*modules]
+title(hoq,'House of Quality | 12 Stakeholder Voices to RBS Technical Modules',14)
+callout(hoq,2,'Draft project-mapping ratings are prefilled so you can see how the HOQ works. They are reasoned starting points from RBS requirements and module allocation, not survey results. Validate importance and every module link with stakeholder interviews, customer/supplier feedback and project evidence; then revise the yellow cells. Relationship weights: 9 strong, 3 medium, 1 weak, 0 none.',14,64)
+hoq.merge_cells('A3:N3');hoq['A3']='← Back to the combined Stakeholder & FMEA worksheet';hoq['A3'].hyperlink="#'Stakeholder & FMEA'!A1";hoq['A3'].font=Font(color='0563C1',underline='single',bold=True);hoq.row_dimensions[3].height=23
+modules=[name for _module_id,name in MODULES]
+hh=['ID','Stakeholder voice / WHAT','Draft importance (1–5)',*modules,'Draft basis / evidence to collect']
 for c,v in enumerate(hh,1):hoq.cell(4,c,v)
-header(hoq,4,13)
-what_rows=[
-('V01','Guest: correct items and quantities on order.'),('V02','Guest: accurate, itemized bill and transparent tax.'),('V03','Guest: easy way to rate experience and report an issue.'),
-('V04','Waiter: fast, correct order entry.'),('V05','Waiter: clear status and traceable handoff.'),('V06','Cashier: accurate, reliable bill and safe retry.'),
-('V07','Chef: readable ticket and dependable stock visibility.'),('V08','Manager: actionable feedback, defect trend and verified follow-up.'),
-('V09','Owner: quality goals and evidence with period and denominator.'),('V10','Supplier: report process issue and see own follow-up.'),
-('V11','Developer: reproduce defects and verify fixes/releases.'),('V12','System Admin: individual accounts and controlled access lifecycle.'),
-]
-for r,(ident,what) in enumerate(what_rows,5):
-    hoq.cell(r,1,ident);hoq.cell(r,2,what)
-    for c in range(1,14):
+header(hoq,4,14)
+for r,voice in enumerate(VOICES,5):
+    ident=voice['id'];what=voice['voice']
+    hoq.cell(r,1,ident);hoq.cell(r,2,what);hoq.cell(r,3,voice['importance'])
+    for c,score in enumerate(RELATIONSHIPS[ident],4):hoq.cell(r,c,score)
+    hoq.cell(r,14,voice['evidence'])
+    for c in range(1,15):
         x=hoq.cell(r,c);x.fill=PatternFill('solid',fgColor=('FFFFFF' if r%2 else 'EEF3F5'));x.alignment=Alignment(wrap_text=True,vertical='center');x.border=Border(bottom=thin)
     hoq.cell(r,3).fill=PatternFill('solid',fgColor=input_yellow)
     for c in range(4,14):hoq.cell(r,c).fill=PatternFill('solid',fgColor=input_yellow)
-    hoq.row_dimensions[r].height=47
+    hoq.cell(r,14).fill=PatternFill('solid',fgColor=pale)
+    hoq.row_dimensions[r].height=68
 hoq.cell(18,1,'Weighted module priority')
 for c in range(4,14):
     col=__import__('openpyxl').utils.get_column_letter(c)
@@ -98,11 +97,15 @@ for c in range(4,14):
     col=__import__('openpyxl').utils.get_column_letter(c)
     hoq.cell(19,c,f'=IF(AND(COUNT($D$18:$M$18)=10,SUM($D$18:$M$18)>0),{col}18/SUM($D$18:$M$18),"")');hoq.cell(19,c).number_format='0.0%'
 for r in [18,19]:
-    for c in range(1,14):hoq.cell(r,c).fill=PatternFill('solid',fgColor=pale);hoq.cell(r,c).font=Font(bold=True,color=navy);hoq.cell(r,c).alignment=Alignment(wrap_text=True,vertical='center')
+    for c in range(1,15):hoq.cell(r,c).fill=PatternFill('solid',fgColor=pale);hoq.cell(r,c).font=Font(bold=True,color=navy);hoq.cell(r,c).alignment=Alignment(wrap_text=True,vertical='center')
     hoq.row_dimensions[r].height=34
-callout(hoq,21,'How to complete: agree WHAT importance with stakeholder evidence; rate each WHAT-to-module relationship; review the calculated module priorities with owners. This is a prioritization aid, not a proof of performance. Relationship and importance inputs are intentionally left for your team.',13,48,color=pale)
-hoq.freeze_panes='D5';hoq.auto_filter.ref='A4:M16'
-for i,w in enumerate([10,55,23]+[22]*10,1):hoq.column_dimensions[__import__('openpyxl').utils.get_column_letter(i)].width=w
+callout(hoq,21,'How to validate: gather guest order/billing/service feedback, supplier feedback, staff walkthroughs, defect/CAPA records and owner priorities. Rerate from that evidence; if you use consensus without data, label it a team estimate. Weighted priorities are Σ(importance × relationship). They rank technical focus only and do not prove quality performance.',14,54,color=pale)
+importance_validation=DataValidation(type='list',formula1='"1,2,3,4,5"',allow_blank=False);importance_validation.error='Choose an importance rating from 1 to 5.';importance_validation.errorTitle='Invalid importance';importance_validation.prompt='Use stakeholder evidence or documented team judgment.';importance_validation.promptTitle='Draft importance';hoq.add_data_validation(importance_validation);importance_validation.add('C5:C16')
+relationship_validation=DataValidation(type='list',formula1='"0,1,3,9"',allow_blank=False);relationship_validation.error='Choose 0, 1, 3, or 9.';relationship_validation.errorTitle='Invalid relationship';relationship_validation.prompt='9 strong · 3 medium · 1 weak · 0 none.';relationship_validation.promptTitle='Relationship weight';hoq.add_data_validation(relationship_validation);relationship_validation.add('D5:M16')
+hoq.conditional_formatting.add('C5:C16',ColorScaleRule(start_type='min',start_color='D9EAD3',mid_type='percentile',mid_value=50,mid_color='FFE599',end_type='max',end_color='E6B8AF'))
+hoq.conditional_formatting.add('D5:M16',ColorScaleRule(start_type='min',start_color='F3F4F6',mid_type='num',mid_value=3,mid_color='FFE599',end_type='max',end_color='93C47D'))
+hoq.freeze_panes='D5';hoq.auto_filter.ref='A4:N16'
+for i,w in enumerate([10,55,23]+[22]*10+[62],1):hoq.column_dimensions[__import__('openpyxl').utils.get_column_letter(i)].width=w
 for ws in wb.worksheets:
     ws.sheet_view.showGridLines=False;ws.sheet_view.zoomScale=75;ws.sheet_properties.pageSetUpPr.fitToPage=True;ws.page_setup.fitToWidth=1;ws.page_setup.fitToHeight=0;ws.page_setup.orientation='landscape'
 wb.active=0;wb.calculation.fullCalcOnLoad=True;wb.calculation.forceFullCalc=True;wb.calculation.calcMode='auto';wb.save(OUT)
@@ -111,9 +114,11 @@ check=load_workbook(OUT,data_only=False)
 assert check.sheetnames==['Stakeholder & FMEA','House of Quality']
 assert check['Stakeholder & FMEA'].max_row==26 and check['Stakeholder & FMEA'].max_column==22
 assert check['Stakeholder & FMEA']['S5'].value=='=IF(COUNT(P5:R5)=3,P5*Q5*R5,"")'
-assert check['House of Quality'].max_row==21 and check['House of Quality']['D18'].value.startswith('=IF(AND(COUNT(')
+assert check['House of Quality'].max_row==21 and check['House of Quality'].max_column==14 and check['House of Quality']['D18'].value.startswith('=IF(AND(COUNT(')
 assert len(set(check['Stakeholder & FMEA'].cell(r,12).value for r in range(5,23)))==18
 assert all(check['Stakeholder & FMEA'].cell(r,c).value is None for r in range(5,23) for c in (16,17,18,20,21))
-assert all(check['House of Quality'].cell(r,c).value is None for r in range(5,17) for c in range(3,14))
-print(f'Built {OUT}; sheets={check.sheetnames}; 12 voices, 18 linked process/FMEA prompts; RPN formulas ready; S/O/D and HOQ inputs intentionally blank.')
+assert all(check['House of Quality'].cell(r,3).value in range(1,6) for r in range(5,17))
+assert all(check['House of Quality'].cell(r,c).value in (0,1,3,9) for r in range(5,17) for c in range(4,14))
+assert all(check['House of Quality'].cell(r,c).value is None for r in range(5,17) for c in (16,17,18,20,21))
+print(f'Built {OUT}; sheets={check.sheetnames}; 12 voices, 18 linked process/FMEA prompts; HOQ draft matrix populated; FMEA score/action inputs remain blank.')
 

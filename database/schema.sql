@@ -148,3 +148,20 @@ CREATE TABLE IF NOT EXISTS error_logs (
     message TEXT NOT NULL,
     details TEXT
 );
+
+-- House of Quality workshop inputs. Seed ratings are labeled draft in the UI;
+-- managers/owners can revise them after collecting stakeholder evidence.
+CREATE TABLE IF NOT EXISTS hoq_voice_importance (
+    voice_id TEXT PRIMARY KEY,
+    importance INTEGER NOT NULL CHECK (importance BETWEEN 1 AND 5),
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS hoq_relationships (
+    voice_id TEXT NOT NULL,
+    module_id TEXT NOT NULL,
+    score INTEGER NOT NULL CHECK (score IN (0, 1, 3, 9)),
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (voice_id, module_id),
+    FOREIGN KEY (voice_id) REFERENCES hoq_voice_importance(voice_id) ON DELETE CASCADE
+);

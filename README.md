@@ -21,7 +21,7 @@ A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, w
 
 ## 📊 TQM Review Workbook
 
-The instructor review version is [RBS_TQM_Teacher_Review_Workbook.xlsx](RBS_TQM_Teacher_Review_Workbook.xlsx). It contains one combined **Stakeholder & FMEA** worksheet with the 12 RBS stakeholder requirements, process group traceability, 18 process-linked failure mode prompts, controls/Poka-Yoke, KPI evidence, and blank team-owned S/O/D/action inputs. RPN calculates after all three ratings are entered. A second worksheet contains the 12-voice **House of Quality**; importance and relationship ratings are blank for the project team to complete. The workbook is a workshop template, not a report of measured findings.
+The instructor review version is [RBS_TQM_Teacher_Review_Workbook.xlsx](RBS_TQM_Teacher_Review_Workbook.xlsx). It contains one combined **Stakeholder & FMEA** worksheet with 12 RBS needs, process-group traceability, 18 process-linked failure prompts, controls/Poka-Yoke, KPI evidence, and blank team-owned FMEA S/O/D/action inputs. RPN calculates when all three ratings are entered. Its second worksheet contains the 12-voice **House of Quality**, prefilled with clearly labeled project-mapping draft ratings and evidence prompts. The draft ratings are not survey findings; validate them with stakeholders. The web app's Quality Dashboard lets authorized quality roles edit the same HOQ inputs and download an Excel copy synchronized to the saved ratings.
 
 ---
 
@@ -476,7 +476,7 @@ feat: initial CRUD modules (menu, orders, billing, customers)
 
 ## 📊 TQM Planning Workbook
 
-See [RBS_TQM_Stakeholder_FMEA_HOQ.xlsx](RBS_TQM_Stakeholder_FMEA_HOQ.xlsx) for the 13-tab project workbook: stakeholder requirements, role and module catalogues, workflows, database map, CTQ/KPI register, security/Poka-Yoke controls, formula-calculated FMEA RPNs, House of Quality, improvement roadmap, scoring sources, and two formula-driven charts. FMEA scores and House of Quality importance weights are proposed workshop inputs; they are not measured defect rates or survey results. Validate them with process owners and actual evidence before using them as approved targets.
+The earlier 13-tab workbook, [RBS_TQM_Stakeholder_FMEA_HOQ.xlsx](RBS_TQM_Stakeholder_FMEA_HOQ.xlsx), is retained as a previous draft. Use **RBS_TQM_Teacher_Review_Workbook.xlsx** above as the current review workbook because it follows the instructor's combined-sheet layout and shares its draft HOQ values with the web app.
 
 ---
 

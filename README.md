@@ -19,6 +19,10 @@ A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, w
 9. [Getting Started](#-getting-started)
 10. [Git History](#-git-history)
 
+## 📊 TQM Review Workbook
+
+The instructor review version is [RBS_TQM_Teacher_Review_Workbook.xlsx](RBS_TQM_Teacher_Review_Workbook.xlsx). It contains one combined **Stakeholder & FMEA** worksheet with the 12 RBS stakeholder requirements, process group traceability, 18 process-linked failure mode prompts, controls/Poka-Yoke, KPI evidence, and blank team-owned S/O/D/action inputs. RPN calculates after all three ratings are entered. A second worksheet contains the 12-voice **House of Quality**; importance and relationship ratings are blank for the project team to complete. The workbook is a workshop template, not a report of measured findings.
+
 ---
 
 ## 🎯 Project Overview

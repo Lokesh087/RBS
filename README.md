@@ -23,6 +23,8 @@ A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, w
 
 The instructor review version is [RBS_TQM_Teacher_Review_Workbook.xlsx](RBS_TQM_Teacher_Review_Workbook.xlsx). It contains one combined **Stakeholder & FMEA** worksheet with 12 RBS needs, process-group traceability, 18 process-linked failure prompts, controls/Poka-Yoke, KPI evidence, and blank team-owned FMEA S/O/D/action inputs. RPN calculates when all three ratings are entered. Its second worksheet contains the 12-voice **House of Quality**, prefilled with clearly labeled project-mapping draft ratings and evidence prompts. The draft ratings are not survey findings; validate them with stakeholders. The web app's Quality Dashboard lets authorized quality roles edit the same HOQ inputs and download an Excel copy synchronized to the saved ratings.
 
+The [34-slide TQM presentation](deliverables/RBS_TQM_Presentation_New.pptx) explains the project and all nine stakeholder roles in detail, maps the twelve VOC needs (V01–V12) to modules and evidence, and covers the draft HOQ, FMEA method, process controls, testing evidence, pilot plan, and improvement roadmap. HOQ priorities are project-derived draft ratings; collect stakeholder evidence before presenting them as validated survey results.
+
 ---
 
 ## 🎯 Project Overview

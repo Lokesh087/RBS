@@ -21,9 +21,9 @@ A full-stack Restaurant Billing System built with **Python + Flask + SQLite**, w
 
 ## 📊 TQM Review Workbook
 
-The instructor review version is [RBS_TQM_Teacher_Review_Workbook.xlsx](RBS_TQM_Teacher_Review_Workbook.xlsx). It contains one combined **Stakeholder & FMEA** worksheet with 12 RBS needs, process-group traceability, 18 process-linked failure prompts, controls/Poka-Yoke, KPI evidence, and blank team-owned FMEA S/O/D/action inputs. RPN calculates when all three ratings are entered. Its second worksheet contains the 12-voice **House of Quality**, prefilled with clearly labeled project-mapping draft ratings and evidence prompts. The draft ratings are not survey findings; validate them with stakeholders. The web app's Quality Dashboard lets authorized quality roles edit the same HOQ inputs and download an Excel copy synchronized to the saved ratings.
+The instructor review version is [RBS_TQM_Teacher_Review_Workbook.xlsx](RBS_TQM_Teacher_Review_Workbook.xlsx). It contains one combined **Stakeholder & FMEA** worksheet with 12 RBS needs, process-group traceability, 18 process-linked failure prompts, controls/Poka-Yoke, KPI evidence, blank team-owned FMEA S/O/D/action inputs, and a 12-row **SRS non-functional requirements** register. RPN calculates when all three ratings are entered. Its second worksheet contains the 12-voice **House of Quality**, prefilled with clearly labeled project-mapping draft ratings and evidence prompts. NFRs and HOQ ratings are proposed project inputs that require stakeholder validation; they are not claimed as measured results. The draft ratings are not survey findings; validate them with stakeholders. The web app's Quality Dashboard lets authorized quality roles edit the same HOQ inputs and download an Excel copy synchronized to the saved ratings.
 
-The [34-slide TQM presentation](deliverables/RBS_TQM_Presentation_New.pptx) explains the project and all nine stakeholder roles in detail, maps the twelve VOC needs (V01–V12) to modules and evidence, and covers the draft HOQ, FMEA method, process controls, testing evidence, pilot plan, and improvement roadmap. HOQ priorities are project-derived draft ratings; collect stakeholder evidence before presenting them as validated survey results.
+The [38-slide TQM presentation](deliverables/RBS_TQM_Presentation_New.pptx) explains the project and all nine stakeholder roles in detail, maps the twelve VOC needs (V01–V12) to modules and evidence, and covers the draft HOQ, FMEA method, process controls, testing evidence, pilot plan, and improvement roadmap. It also includes the complete process flow, repository folder structure, Review 1 and Review 2 summaries, and clickable links to the workbook sections. HOQ priorities are project-derived draft ratings; collect stakeholder evidence before presenting them as validated survey results.
 
 ---
 
@@ -497,3 +497,4 @@ The earlier 13-tab workbook, [RBS_TQM_Stakeholder_FMEA_HOQ.xlsx](RBS_TQM_Stakeho
   Built with ❤️ for TQM Q09 | Python · Flask · SQLite · Jinja2
 </div>
     style ADM fill:#0f766e,color:#fff
+

@@ -29,6 +29,8 @@ The instructor review version is [RBS_TQM_Teacher_Review_Workbook.xlsx](RBS_TQM_
 
 On 2027-01-01, `python -m pytest tests/ -q` completed with **111 passed and 0 failed**. The `Verification Evidence` worksheet records this run. Tests use isolated temporary SQLite databases; this result is software verification evidence, not restaurant pilot data. It does not validate FMEA occurrence or residual detection scores, so the workbook ratings remain provisional.
 
+The `Dosa Cafe Demo` worksheet records an isolated local demo database with eight role accounts and **84 passed / 0 failed** web access and workflow checks. The synthetic flow created two Masala Dosa at ₹100 each, calculated ₹10 GST, and retained one bill after a duplicate submit. No customer feedback was submitted. Credentials are kept in the ignored `local_demo/Dosa_Cafe_Demo_Logins.txt` file. The desktop process launched, but its minimized window prevented a verified UI login. Cloud deployment remains pending a persistent database and tenant-aware deployment configuration.
+
 The [39-slide TQM presentation](deliverables/RBS_TQM_Presentation_New.pptx) explains the project and all nine stakeholder roles in detail, maps the twelve VOC needs (V01–V12) to modules and evidence, and covers the draft HOQ, FMEA method, process controls, testing evidence, pilot plan, and improvement roadmap. It also includes the complete process flow, repository folder structure, Review 1 and Review 2 summaries, and clickable links to the workbook sections. HOQ priorities are project-derived draft ratings; collect stakeholder evidence before presenting them as validated survey results.
 
 ---
